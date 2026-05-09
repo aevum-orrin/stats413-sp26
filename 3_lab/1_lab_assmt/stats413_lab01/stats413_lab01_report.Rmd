@@ -1,0 +1,481 @@
+---
+title: 'Stats 413: Lab 1'
+author: "Instructional Team"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: lumen
+    toc: yes
+    toc_collapsed: yes
+    toc_float: yes
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Learning Objectives
+
+### Objectives
+1. Learn the difference between R, RStudio, and R Markdown
+2. Become familiar with the RStudio interface 
+3. Understand the key components of an R Markdown document
+4. Learn how to create a code chunk
+5. Learn to use R as a calculator
+6. Learn how to "assign" information to "objects"
+7. Learn how to read in and view data
+8. Become familiar with some basic R functions and their arguments
+9. Learn some ggplot basics
+10. Create a scatterplot
+
+
+### Functions
+1. `print()`
+2. `<-`
+3. `read.csv()`
+4. `head()`
+5. `table()`
+6. `summary()`
+7. `ggplot()`
+8. `geom_point()`
+
+
+*** 
+
+
+## Lab Tutorial
+
+### Getting Started: What is R?
+
+In Statistics, we often use computers to analyze data. There are a lot of programs that can help you perform statistical analyses. One of the most popular (and most powerful) is called R. R is a "statistical computing environment" that is designed for manipulating data, performing calculations, and creating graphical displays. R works by writing R code.
+
+Over the course of the semester, you will learn how to write R code in order to analyze data and answer research questions. If you are new to coding, this may sound scary. *Don't worry.* R has many user-built functions and packages that make our lives much easier (one of the major benefits of using R). We do, however, need to learn some of the basics - this will be our focus over the first few labs.
+
+You can find additional R resources linked near the bottom of our Canvas homepage. 
+
+
+
+#### What are all these "R" terms?
+
+I've seen a lot of "R" words floating around. What's going on?
+
+- **R** is a "statistical computing environment" that is designed for manipulating data, generating plots, and performing analyses. It is also a programming language. You will be writing R code. 
+- **RStudio** is an interface that makes working with R easier (formally, it is called an IDE or Integrated Development Environment). Almost everyone writes R code within the RStudio interface.
+- **R Markdown** is a way to write well-formatted analysis reports that combines R code, R output (plots, analysis results, etc.) and text in one document. This is an R Markdown report! You will be editing R Markdown documents within RStudio by writing R code.
+
+This might seem confusing at first and that's okay! It will start to make sense as we get more experience with all three. **Now is also a great time to point out that you should never hesitate to ask questions: during class, in office hours, on Piazza, or via email - we are here to help!**
+
+
+
+### RStudio
+
+You can find the general layout of RStudio below.
+
+![](images/rstudio_layout.jpeg)
+
+The layout contains multiple panes that help us keep track of everything - including written code, stored objects, generated plots, and helpful documentation. The top right window is referred to as your *R Workspace* - you will find stored values and data here. The bottom right window is referred to as your *R Workflow* - this is where generated plots will appear and helpful documentation can be found. You can also access the "Files" tab within the R Workflow to see files that exist within your working directory. The left hand side of RStudio will contain your code (via an R Markdown file (.Rmd), an R Script (.R), or the R Console). You may resize all of these windows to your liking.
+
+At some point you may accidentally open the "R GUI" (shown below). You will want to close this and open RStudio instead. Never have the R GUI and RStudio open at the same time.
+
+![](images/rconsole.jpeg)
+
+
+
+### R Markdown
+
+This lab assignment is an R Markdown document. We will be using documents just like this for lab and homework. These R Markdown documents allow you to combine text, R code, and plots in one well-formatted, reproducible report. 
+
+While this document may not look "pretty", we will *knit* this document to create a professional report. Try it now! Click on the "Knit" button above this window to create your lab01report.html file. This should appear in a new window and look much nicer than the original R Markdown document. You will always submit the corresponding html file for lab and homework assignments. 
+
+Note: you can knit the document as many times as you would like! R will always overwrite the previous html file. 
+
+So how do we write R code in an R Markdown document? (Everything above has simply been text!) R Markdown works by running R code contained in "chunks". A chunk looks like this:
+
+```{r chunkexample}
+
+print("Hello world!")
+
+```
+
+Notice that the code, `print("Hello world!")` is contained between three backticks (```, right below the Esc key on a US English keyboard) -- this is how R Markdown knows where your chunks start and stop. It is very important to never include any additional backticks or brackets; these will confuse R and result in errors.
+
+You can run a single chunk by clicking the green "play" button in the upper right corner of the chunk. Try it out and see what happens when you click it.
+
+When we knitted the document above, R ran *all* of the code chunks throughout the entire document at once to create the html file. By clicking on the green play button, we can work on individual code snippets. 
+
+Notice that the chunk has a name: "chunkexample". Each chunk *must* have a unique chunk name, otherwise your R Markdown file will fail to knit and a "Duplicate chunk label" error will be returned. 
+
+You can create your own chunks by clicking on the "Insert" button near the top, right of your R Window (the green button with a white 'c' and a '+' sign) and selecting "R". Alternatively, you can use keyboard commands to insert a code chunk.
+
+**Demo #1**: Place your cursor in line 112 (by clicking the white space on line 112). For Windows users, hit *Ctrl + Alt + I* to create a new code chunk. For Mac users, hit *Cmd + Option + I* to insert a new R code chunk. Name this chunk "demo1" (no spaces!) and add code to print your name. (You can also click on the small green square with a "c" and select R to insert a new R code chunk.)
+
+
+
+#### Tips for using R Markdown
+
+1. **Knit and knit often**: Frequently knitting your document will help you make sure that all your code works and that the document looks the way you want. It's also much easy to read the lab via the HTML file. Try it out now! And never forget to knit after you have completed the lab.
+2. **Chunk names must be unique**: If you have two chunks with the same name, you will get the error "Duplicate chunk label" and your document will fail to knit. To fix the issue, find one of the duplicated chunk names and simply give it a new name.
+3. **Be careful with copying and pasting**: We encourage you to copy, paste, and edit code that we have provided to you, but be careful with what you copy and paste. Only copy the code *within* the chunk and not the first and last lines of the chunk. Extra backticks, brackets, or chunk syntax return errors and keep your document from knitting properly.
+4. **Don't be afraid to experiment**: Nobody gets things exactly right the first time, and we all forget how things work sometimes. Keep trying, and you'll eventually get what you want!
+5. **Formatting**: A little less important, but you can make text **bold** by surrounding it with two asterisks (`**`) and *italic* by surrounding it with one asterisk (`*`) - as seen throughout this document.
+6. **Ask questions!**: Don't be afraid to ask questions - during class, in office hours, on Piazza, or via email. 
+
+
+
+### Using R as a Calculator
+
+In its most basic form, R is a fancy calculator. 
+
+Run the following code chunk by clicking the green "play" button in the upper right corner of the chunk.
+
+```{r calculatorExample1}
+5 * 7
+```
+
+When you run the chunk, you'll see a `[1]` before the output of `35`. *Ignore this for now, we'll come back to this later. The result is `35`.*
+
+Some other basic examples:
+
+```{r calculatorExample2}
+3 + 8
+10 - 6
+4^2
+2 * (5 - 1)^3
+```
+
+**Demo #2**: In the chunk below, compute 45 divided by 9. You will notice the chunk contains the text `# Replace this line of text with your code!`. This is called a "comment" - text that helps explain your code (but it's not actually code). Feel free to delete this comment or add your code to the line below the comment.
+
+```{r demo2, error = T}
+# Replace this line of text with your code!
+
+```
+
+**Question:** What is the name of the code chunk above?
+
+**Answer:** Replace this text with your answer.
+
+
+
+### Assignment in R
+
+What if we want R to remember the result of our calculation? We can give the result a name by **assigning** it to something.
+
+```{r assignment1}
+x <- 5 * 7  
+```
+
+We read the above code as "x *gets* 5*7". The arrow is made using the less-than symbol (`<`, shift + comma on a US English keyboard) and a hyphen (`-`). You will see some R users use `=` for variable assignment. This works too, but the arrow (`<-`) is preferred in this course.  
+
+Now, R will remember that `x` is 35 (the result of 5*7). You can see in your R Workspace (the "Environment" tab in the top right window) that there is now a "value" called `x` and it is 35. 
+
+You can access the value of `x` by typing `x` into a code chunk. Check it out:
+
+```{r valueOfx}
+x
+```
+
+**NOTE:** R is "case-sensitive", which means that uppercase letters are *different than* lowercase letters. Notice what happens when we ask R for the value of `X` (uppercase X):
+
+```{r valueOfUppercaseX, error = T}
+X
+```
+
+R doesn't like this! Notice that R returns the error `object 'X' not found`. This means that R doesn't know about anything called `X` (uppercase X), because we haven't assigned anything to `X` (uppercase X). 
+
+**Be careful about uppercase and lowercase letters in R!** 
+
+
+
+### Reading in Data
+
+We can also *assign* data sets (or data frames) to names in R. We will discuss the various objects (vectors, matrices, and data frames) of R in more detail later, but for now, let us introduce the `penguins` data set. We will be using this data set multiple times over the course of the semester.
+
+The `penguins` data set contains data on 333 penguins collected from 3 islands in the Palmer Archipeligo in Antarctica. Data were collected and made available by [Dr. Kristen Gorman](https://www.uaf.edu/cfos/people/faculty/detail/kristen-gorman.php)
+and the [Palmer Station, Antarctica LTER](https://pal.lternet.edu/), a member of the [Long Term Ecological Research Network](https://lternet.edu/), and the data were prepared by [Dr. Allison Horst](https://github.com/allisonhorst/palmerpenguins).
+
+![Illustration of Penguin Species. Artwork by @allison_horst.](images/penguins.png)
+
+To **read in** the data, we will use the function `read.csv()`. Using this function, we can read in a .csv file from the internet or our local machine. You should hopefully see the "penguins.csv" file located in the Files pane in the bottom right pane -- this is what we'll be reading in.
+
+```{r readData}
+penguins <- read.csv("penguins.csv")
+```
+
+Above, we stored the result of `read.csv()` as an object called `penguins`. The stored `penguins` object is called a **data.frame** in R. Whenever we want to use the penguins data, we can simply tell R to use `penguins` instead of having to use the `read.csv()` function again and again.
+
+When you look in your R Workspace (the "Environment" tab of the top right window), you will see a "data" object called "penguins" -- this is our data frame! 
+
+
+
+### Viewing Data in R
+
+What's inside the `penguins` data set? We can peek at the first few rows (6, specifically) by using the `head()` function:
+
+```{r head_example}
+head(penguins)
+```
+
+We can read the above line as "*head* of *penguins*". Remember that `penguins` is what we named our data set. We can see that `penguins` contains a number of *variables*, like `species`, `island`, and more. Check out the graphic below for a little more insight into the bill measurements. 
+
+![Illustration of penguin bill measurements. Artwork by @allison_horst.](images/measurements.png)
+
+We can also use the `View()` function (spelled with an *uppercase* V) to view the entire data set. If you were to type the code `View(penguins)` into the Console, R would open up a window with the complete data set. (Note: the Console is in the bottom left window, but this may be minimized. Click on the "Console" text to bring up the console.) **Warning:** You should never use the `View()` function within an R Markdown document, only within the Console of R Studio.  
+
+Another way to view your data set is by clicking on the name of the data set in your R Workspace (the "Environment" tab in the top right window). This is great for exploring the entire data set in a nicely formatted table. If you would only like a preview of the data within your R Markdown document, however, the `head()` function is the way to go! 
+
+**Demo #3**: Click on the word "penguins" in your R Workspace (the "Environment" tab in the top right window). Think about which of the variables (column names) are *quantitative* and which are *categorical*. Note: clicking on the blue circle/arrow to the right of "penguins" will open a drop-down of the data set's components - another useful tool.   
+
+**Question:** Is the variable `year` quantitative or categorical? Discuss it as a class.
+
+**Answer:** Replace this text with your answer.
+
+
+
+### Frequency Tables
+
+Now that we have an idea about the variables included in the data set, let's start to summarize the data. One way to do this for *categorical* variables is by creating a "frequency table". This counts the number of observations (rows) that correspond to each category of a specific variable. To make a frequency table, we use the `table()` function:
+
+```{r table_example}
+table(penguins$species)
+```
+
+After running the above chunk (by clicking that green arrow in the top right corner), we see that there are 146 Adelie penguins, 68 Chinstrap penguins, and 119 Gentoo penguins in our data set.
+
+Notice that inside the table function, we have something that looks a little weird. We wrote `penguins$species`. This is how we tell R to use the `species` variable *inside the data frame* `penguins`. The dollar sign ($) tells R to look inside the data frame `penguins` for the column called `species`. 
+
+It is very important that you tell R *which data frame* the variable of interest is located in, otherwise R does not know where to look. What happens if we don't?
+
+```{r noDollarSign, error = T}
+table(species)
+```
+
+Because there is nothing called just `species` in our environment, R doesn't know what we are talking about! The variable `species` only exists *inside* of `penguins` so we need to specify this by writing `penguins$species`.
+
+**Demo #4**: Create a frequency table for the variable `island`. 
+
+```{r demo4, error = T}
+# Replace this line of text with your code!
+
+```
+
+**Question:** How many penguins live on Dream island? 
+
+**Answer:** Replace this text with your answer.
+
+We can also make "two-way" frequency tables (also called "contingency tables") to summarize counts for two categorical variables:
+
+```{r twoWayTable_example}
+table(penguins$species, penguins$island)
+```
+
+It looks like all the Gentoo penguins (from our observed data) live on Biscoe island.
+
+
+
+### Numerical Summaries
+
+Finally, we can also use R to summarize *quantitative* data numerically. We can use the `summary()` function to do that for a specific variable. Here, we will summarize the `flipper_length_mm` variable, which lists the length of each penguin's flipper (in millimeters). 
+
+```{r summary_example}
+summary(penguins$flipper_length_mm)
+```
+
+Using the `summary()` function, R returns 6 numbers: the minimum (shortest) flipper length, the first quartile, the median (middle) flipper length, the mean (average) flipper length, the third quartile, and the maximum (longest) flipper length.  
+
+Sometimes, you may be looking for an individual numerical summary. R contains a multitude of basic functions that help you calculate what you're looking for.
+
+```{r numericalSummaries_examples}
+mean(penguins$flipper_length_mm)
+median(penguins$flipper_length_mm)
+sd(penguins$flipper_length_mm)
+IQR(penguins$flipper_length_mm)
+min(penguins$flipper_length_mm)
+max(penguins$flipper_length_mm)
+range(penguins$flipper_length_mm)
+quantile(penguins$flipper_length_mm)
+```
+
+
+
+### ggplot
+
+Now we're going to shift gears and learn how to *visualize our data*. One of the most utilized packages for data visualization is the ggplot package. Currently on its second version, the name of the package is called ggplot2.
+
+```{r load_ggplot}
+library(ggplot2)
+```
+
+**Note:** if running the above code chunk returns an error, you need to install the package. Copy and paste the following code into the Console below:
+
+- install.package("ggplot2") 
+
+Ask your GSI for help if you run into additional errors.
+
+This package allows users to create plots that visualize multiple variables at once using various symbols, sizes, and colors. Its vast features allow users to customize labels, legends, and beyond. When used properly, ggplot is an extremely powerful tool for a data scientist.
+
+The **gg** of ggplot stands for **g**rammar of **g**raphics. The package aims to create a standardized syntax for creating plots and figures. In general, this syntax includes three main components:
+
+1.  the data set
+2.  the aesthetics (variable(s) of interest as well as size, shape, color, etc.)
+3.  the geometric object (desired plot - histogram, scatterplot, etc.)
+
+With these main components, we can create powerful visuals.
+
+### Scatterplots
+
+Let's start building up our `ggplot()` function from scratch. Suppose we wish to create a scatterplot for the relationship of body mass and flipper length. The first element needed is the name of the **data** set.
+
+```{r component1}
+ggplot(data = penguins)
+```
+
+This code doesn't do much, but it does create a blank canvas for us to work with. The next step is to add the variable(s) of interest using the `aes` argument (the **aesthetics**). Note that all of the following code is contained *within* the `ggplot()` function.
+
+```{r component2}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g))
+```
+
+We notice that x and y-axis labels have been added, as well as some numeric ticks. But our plot is still blank...
+
+The last piece of the puzzle is to specify the **geometric object**. For a scatterplot, `geom_point()` is used. Look very closely at the following code. A `+` is added to the end of the previous code. Then, the code `geom_point()` is added *outside* the parentheses of the original `ggplot()` function. It is very important to be careful using parentheses with ggplot.
+
+```{r component3}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) + geom_point()
+```
+
+We finally have a plot and it looks okay, but not amazing. We will learn how to edit titles, labels, colors, and so forth below -- but understanding the three main components of the `ggplot()` function are crucial. If you have any questions, now is a great time to ask!
+
+Just remember...**data, aesthetics, geometric object**!
+
+Now that we have seen how to create a basic plot, let's clean up our figure a little. First, let's learn how to add a title and labels. To do this, we simply include another piece of code called `labs` and specify our labels through various arguments. Note that a `+` was added at the end of the `geom_histogram()` code. Take careful note of the parentheses and note that each argument is separated by a comma (at the end of each line)!
+
+```{r scatterplot_labels}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  
+  geom_point() +
+  
+  labs(title = "Scatterplot of Body Mass vs Flipper Length",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Flipper Length (in mm)",
+       y = "Body Mass (in grams)")
+```
+
+Our plot is cleaner and more informative! We can also play around with the color the plot theme. In the `geom_point()` portion of the code, I have specified a color for the points. And at the end, I have added `+ theme_bw()` to use the black/white ggplot theme. There are several themes out there, feel free to find one that you prefer (or use the default)!
+
+```{r scatterplot_final}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  
+  geom_point(color = "darkblue") +
+  
+  labs(title = "Scatterplot of Body Mass vs Flipper Length",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Flipper Length (in mm)",
+       y = "Body Mass (in grams)") +
+  
+  theme_bw()
+```
+
+Note: colors such as "red", "yellow", and "blue" will work just fine, but check out [this link](http://www.stat.columbia.edu/~tzheng/files/Rcolor.pdf) for a long list of available colors in R.
+
+**Demo #5**: Using the penguins data set, create a scatterplot visualizing the relationship of bill length (X) and bill depth (Y). We recommend copying, pasting, and editing the code from the above code chunk -- but you're also welcome to try typing it from scratch. Be sure to update the title and labels. Feel free to play around with the color and theme!
+
+```{r demo5}
+# Replace this text with your code!
+
+```
+
+
+### Advice
+When learning how to use a new program like R, the best advice we can give you is to **try things**. The worst thing that can happen is that you get an error that you can learn from. The way to learn things in this context is to play around, have fun, and **make mistakes**. Also, you should never be afraid to Google it - nine times out of ten that's exactly what I do when I run into trouble myself.
+
+
+
+***
+
+
+## Lab Exercises
+
+Complete the following exercises. Some of the questions will require you to write code, some of them will require you to write code and report an answer, and some of them will require you to simply report an answer. If you run into any issues or errors, please post to Piazza for help. Be sure to include screenshots of your errors to we can help diagnose the problem.
+
+Each lab will typically consist of 8 questions and will be graded out of 20 points (4 points for completing the demos and questions in the lab tutorial and 16 points for completing the questions below (2 points each)). 
+
+Labs are graded on **correctness**. If you are having any issues with your code (or are unsure of an answer), please reach out to us in office hours or via Piazza - we are here to help! 
+
+> **1.** In the code chunk below, use the `print()` function to print the name of your hometown. 
+
+```{r exercise1, error = T}
+# Replace this text with your code!
+
+```
+
+
+
+> **2.** Insert a code chunk below and use R as a calculator to compute 413 times 2025. Refer to Demo #1 for help creating a code chunk.
+
+
+
+
+> **3.** Assign 6 to `u`. Assign -5 to `v`. Evaluate the sum of `u` and `v`. 
+
+```{r question3, error = T}
+# Replace this text with your code
+
+```
+
+
+
+> **4.** Calculate the *median* body mass for the 333 observed penguins. There are at least three different functions you could use to calculate this quantity!
+
+```{r exercise4, error = T}
+# Replace this text with your code!
+
+```
+
+*Answer:* Replace this text with the median body mass. Be sure to include units.
+
+
+
+> **5.** Create a two-way frequency table for the sex and species of the penguins. Report the number of *male Gentoo* penguins. 
+
+```{r exercise5, error = T}
+# Replace this text with your code!
+
+```
+
+*Answer:* Replace this text with the number of male Gentoo penguins.
+
+
+
+> **6.** Using `ggplot()`, create a scatterplot that visualizes body mass (Y) plotted against bill length (X). Be sure your plot has updated labels and an informative title. In 2-3 sentences, comment on what you see. 
+
+```{r exercise6, error = T}
+# Replace this text with your code!
+
+```
+
+*Answer:* Replace this text with your answer.
+
+
+
+> **7.** How do you think statistics will help you in your major or future career?
+
+*Answer:* Replace this text with your answer (1-2 sentences).
+
+
+
+> **8.** Was this lab challenging for you? Do you have any coding experience prior to this course? Do you have any concerns moving forward?
+
+*Answer:* Replace this text with your answer (1-2 sentences).
+
+
+
+***
+
+
+
+## Wrap-Up and Submission
+
+1. At the top of this document, change the `author` field to your name 
+2. Click the **Knit** button above the document 
+3. Locate the `stat413_lab01_report.html` file on your computer and upload it to Gradescope 
+4. Give *yourself* a high five - you are well on your way to learning R! 
