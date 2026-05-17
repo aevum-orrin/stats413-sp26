@@ -1,0 +1,529 @@
+---
+title: 'Stats 413: Lab 2'
+author: "Instructional Team"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    theme: lumen
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Learning Objectives
+
+### Statistical Learning Objectives
+1. Visualize the relationship of multiple variables
+1. Estimate regression coefficients for linear regression
+1. Practice various forms of regression inference
+1. Analyze diagnostics plots to assess model assumptions
+
+### R Learning Objectives
+1. Create a scatterplot matrix
+1. Estimate the regression coefficients
+1. Plot the estimated regression line
+1. Run hypothesis tests for the overall model
+1. Run hypothesis tests for individual predictors
+1. Create confidence intervals for individual predictors
+1. Create prediction intervals for an individual observation
+1. Create confidence intervals for the mean response
+1. Create diagnostic plots 
+
+
+### Functions Covered
+1. `plot()`
+1. `lm()`
+1. `summary()`
+1. `anova()`
+1. `model.matrix()`
+1. `vcov()`
+1. `confint()``
+1. `data.frame()`
+1. `predict.lm()`
+1. `$fitted.values`
+1. `$residuals`
+
+
+***
+
+
+## Lab Tutorial
+
+### Data and External Packages
+
+We will be using the `penguins` data set from the first lab.
+
+```{r read_penguins}
+penguins <- read.csv("penguins.csv")
+```
+
+```{r preview_penguins}
+head(penguins)
+```
+
+And the `mtcars` data set. You can find more information about this data set at the following link: 
+
+- https://www.rdocumentation.org/packages/datasets/versions/3.6.2/topics/mtcars
+
+```{r read_mtcars}
+data(mtcars)
+```
+
+```{r preview_mtcars}
+head(mtcars)
+```
+
+Take a moment to look through the variables of this new data set and what they represent. You will need some of this information later on!
+
+
+Finally, we will be using the `ggplot2` package that we introduce in the first lab. In order to load in the package, run the following code chunk:
+
+```{r load_packages}
+library(ggplot2)
+```
+
+If you don't run the above code chunks, you'll run into errors below!
+
+
+### Scatterplot Matrices
+
+In the first lab, we learned how to create a scatterplot to visualize the relationship between one pair of variables. What if we want to visualize the relationship between *many* pairs of variables? We can create a scatterplot matrix!
+
+To create a scatterplot matrix, we can pass the data set through the `plot()` function.
+
+```{r scatterplot_matrix_example1}
+plot(penguins)
+```
+
+This plot can be hard to read if there are a lot of variables in the data set. It can also be tricky if some of the variables are categorical. But it is a good way to visualize the relationships between a response and multiple predictors - or the relationships between the predictors themselves.
+
+To "clean up" the plot above, we can identify specific variables we wish to plot (instead of just plotting *all* of the variables in the data set). To do this, our code would look like this:
+
+```{r scatterplot_matrix_example2}
+plot(~ body_mass_g + flipper_length_mm + bill_length_mm + bill_depth_mm, data = penguins)
+```
+
+Note: no variables should go in front of the `~`
+
+
+**Demo #1:** Using the `mtcars` data set, create a scatterplot matrix that includes fuel efficiency (mpg), vehicle weight, horsepower, and engine displacement.   
+
+```{r demo1}
+# Replace this text with your code
+
+```
+
+Reminder: we should always visualize the relationships at the start of any regression analysis to ensure that a linear model is appropriate (and to identify any potential issues with the data). 
+
+
+### Estimated Models
+
+To estimate the coefficients of a linear regression model, we use the `lm()` function. The two key arguments of the `lm()` function are `formula` and `data`. Beyond that, we we will typically use the defaults for all other arguments. The `data` argument will reference the data set that we want to use. The `formula` argument will take the following structure:
+
+**response ~ predictor_1 + predictor_2 + ... + predictor_p**
+
+Note: similar to the `plot()` function in the last section, we do *not* use the structure `dataset$variable` when referencing the variables - we only need to type in the variable names. 
+
+Let's start with a simple linear regression example. To find the regression coefficient estimates for a model that uses flipper length to predict body mass, we would use the following code:
+
+```{r linear_model_SLR_example}
+lm(body_mass_g ~ flipper_length_mm, data = penguins)
+```
+
+R outputs the estimate of the y-intercept (-5872.09) and the estimate of the slope (50.15) for the provided linear model. 
+
+To visualize the estimated relationship, we will add `geom_smooth()` to our scatterplot code from the first lab. Our code will look like this:
+
+```{r scatterplot_example}
+ggplot(data = penguins, aes(x = flipper_length_mm, y = body_mass_g)) +
+  
+  geom_point(color = "grey") +
+  
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "black") +
+  
+  labs(title = "Scatterplot of Body Mass vs Flipper Length",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Flipper Length (in mm)",
+       y = "Body Mass (in grams)") +
+  
+  theme_bw()
+```
+
+The scatterplot code above is getting longer and longer. Now is a great time to ask questions if you have them!
+
+
+**Demo #2:** In the first code chunk, use the `mtcars` data set to compute the estimated regression coefficients for a linear model that uses vehicle weight to predict fuel efficiency. In the second code chunk, plot the relationship! Be sure to include the estimated regression line, as well as updated labels and an appropriate title. 
+
+```{r demo2_model}
+# Replace this text with your code
+
+```
+
+```{r demo2_scatterplot}
+# Replace this text with your code
+
+```
+
+
+We can easily add more predictors to our linear model - just use the `+` operator. To create a linear model that predicts body mass using flipper length, bill length, and bill depth, we would have the following code:
+
+```{r linear_model_MLR_example}
+lm(body_mass_g ~ flipper_length_mm + bill_length_mm + bill_depth_mm, data = penguins)
+```
+
+Simple! Let's see how to retrieve more information from our linear model. 
+
+
+### Testing the Overall Model
+
+To use our linear model in a variety of additional ways, we can store the linear model as an object in our global environment. We simple use a left facing arrow (`<-`) and give the model a name.
+
+```{r storing_a_linear_model_example}
+lm_penguins <- lm(body_mass_g ~ flipper_length_mm + bill_length_mm + bill_depth_mm, data = penguins)
+```
+
+With this stored model, we can retrieve additional summary information, the design matrix, create diagnostic plots, run additional tests, etc. 
+
+First, let's pass our stored model through the `summary()` function. 
+
+```{r linear_model_summary_output}
+summary(lm_penguins)
+```
+
+The first piece of information that we'll focus on is the very last line of this output. This line provides us with the F-test statistic (and corresponding p-value) that test if the *overall* model is effective in explaining the variability of the response. 
+
+With a very large F-test statistic (354.9) and a very small p-value (< 2.2e-16 or approximately 0), there is very strong evidence that the overall model is effective.   
+
+If we wanted to observe the full ANOVA table (as we have seen in our lecture notes), we can pass the stored model through the `anova()` function. 
+
+```{r anova_table_example}
+anova(lm_penguins)
+```
+
+To get the sums of squares and the mean squares, we would need to manipulate the table a little (as seen in the lecture notes). 
+
+```{r anova_calculations}
+# SSModel (Sum of Squares for the Model)
+164047703 + 140000 + 257051
+
+# MSReg (Mean Square for the Model)
+(164047703 + 140000 + 257051) / 3
+
+# F (F-test Statistic)
+54814918 / 154453
+```
+
+This F-test statistic matches the one found in the detailed summary output.
+
+
+### Testing Individual Predictors
+
+Again, we turn to the summary output.
+
+```{r linear_model_summary_output_2}
+summary(lm_penguins)
+```
+
+The coefficients table in the `summary()` output gives us the following for each predictor:
+
+- Estimate of the coefficient ($\hat{\beta}$)
+- Standard Error for the sampling distribution of the coefficient ($s.e.(\hat{\beta})$)
+- Observed t-test statistic ($t$)
+- And corresponding *two-sided* p-value
+
+With these results, we can determine which of the *individual* predictors are statistically significant. Returning to the detailed regression summary output for `lm_penguins`, we find that only flipper length is statistically significant using a 5% significance level.
+
+
+**Demo #3:** Using the `mtcars` data set, create and store a linear regression model that predicts fuel efficiency (mpg) using vehicle weight, horsepower, and engine displacement. Store the results as `lm_cars` and pass the stored object through the `summary()` function.
+
+```{r demo3}
+# Replace this text with your code
+
+```
+
+*Question*: Which of the predictors are statistically significant at the 5% level?
+
+*Answer*: Replace this text with your answer.
+
+
+We could also compute the estimated coefficients using the matrix formula from lecture, but we need X and Y. To get the design matrix, X, we can use the `model.matrix()` function.
+
+```{r design_matrix}
+X <- model.matrix(lm_penguins)
+```
+
+```{r preview_design_matrix}
+head(X)
+```
+
+And we can store the response (body mass) as its own variable. 
+
+```{r response_vector}
+Y <- penguins$body_mass_g
+```
+
+Matrix math in R is a little funky, but it would look like this:
+
+```{r solving_with_matrices}
+solve(t(X) %*% X) %*% t(X) %*% Y
+```
+
+Where the `t()` function computes the transpose of a matrix and the `solve()` function computes the inverse of a matrix. We find that the result matches the values from the summary output!
+
+
+If we want to run a test for a linear combination of predictors, we need the estimated variance-covariance matrix for the coefficients. To compute this matrix, pass the stored model through the `vcov()` function.
+
+```{r variance_covariance_matrix}
+vcov(lm_penguins)
+```
+
+See the lecture notes for how to use these values!
+
+
+### Model Fit
+
+Let's use the summary output one last time. 
+
+```{r linear_model_summary_output_3}
+summary(lm_penguins)
+```
+
+In the bottom section of the output, we find the value of the "Residual standard error" and the "Multiple R-squared value". The former is the Root Mean Squared Error (RMSE) and the latter is the coefficient of determination - our two measures of model fit. 
+
+
+### Intervals for Individual Slopes
+
+To compute a confidence interval for one of the $\beta$'s, all we have to do is pass the regression model through the `confint()` function and specify the confidence level (`level`).
+
+```{r confidence_interval_for_slopes}
+confint(lm_penguins, level = 0.95)
+```
+
+These intervals give us ranges of reasonable values for the true slope coefficients. 
+
+
+### Prediction Intervals
+
+We can plug in a specific set of given values for the predictors to obtain a fitted value (or predicted value). This prediction is almost certainly not going to be exactly correct - it will be off by some amount of error. To help account for this error/variability, we can report a *prediction interval* for the observation (i.e. give our estimate some "wiggle room"). 
+
+To create a prediction interval, we use the `predict` function, but one of its arguments requires us to input a data frame with the value of each predictor variable. When creating this data frame, **we must type in the variable names exactly as they appear in the original data set**.
+
+```{r new_observation}
+new_penguin <- data.frame(flipper_length_mm = 220, 
+                          bill_length_mm = 45, 
+                          bill_depth_mm = 15.4)
+```
+
+Let's see what we've created.
+
+```{r preview_new_observation}
+new_penguin
+```
+
+
+We have created a "mini data frame" with one row of information - one value for each of the predictor values. Once we have *correctly* created this mini data frame, we pass it through the `predict.lm()` function along with some other necessary arguments.
+
+```{r prediction_interval_for_an_individual_observation}
+predict.lm(lm_penguins, 
+           newdata = new_penguin, 
+           interval = "prediction", 
+           level = 0.90)
+```
+
+This function has four important arguments:
+
+- The first argument is our stored regression model (`lm_penguins`)
+- `newdata`: the data frame for our new observation
+- `interval`: the type of interval ("prediction" or "confidence")
+- `level`: the desired confidence level
+
+So...for an individual penguin with a flipper length of 220 mm, a bill length of 45 mm, and a bill depth of 15.4 mm, we would predict their body mass to be between (4493g, 5797g). 
+
+**Demo #4:** Using the `mtcars` data set, create the 95% prediction interval for a car with a vehicle weight of 2.62, a horsepower of 110, and an engine displacement of 160 (observation 1 in the data set, the Mazda RX4). 
+
+```{r demo4}
+# Replace this text with your code
+
+```
+
+
+### Confidence Intervals
+
+What if we don't want the interval for an individual response, but rather an interval for the *average* response of *all* observations with the same set of given values. 
+
+We use the same methods as the above section, but instead change the type of interval for the `interval` argument. 
+
+```{r CIforMeanReponse}
+predict.lm(lm_penguins, 
+           newdata = new_penguin, 
+           interval = "confidence", 
+           level = 0.90)
+```
+
+Note that the estimate (or midpoint) is the same value (5145), but the width of the interval is much narrower than that of the prediction interval.  
+
+
+### Diagnostic Plots
+
+We can pass it through the `plot()` function to get some helpful diagnostic plots. (Note: the output of the following code will not show up in the knitted html file - it takes up a lot of space so I have suppressed it.) 
+
+```{r diagnostic_plots_all, fig.show = 'hide'}
+plot(lm_penguins)
+```
+
+This method returns four diagnostic plots at once and can take up quite a bit of space in our file. Instead, let's create the individual plots on our own. 
+
+The diagnostic plot that is used the most frequently is the **residual plot** (or the "residuals versus fitted values plot"). 
+
+To create the plot, we use the following code:
+
+```{r residual_plot_example}
+plot(lm_penguins, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+The code `which = 1` returns the first plot from the earlier set of plots. I prefer to add in the additional two plots to create a cleaner plot, but you're welcome to play around with these!
+
+We can access the fitted values and residuals by using `lm_model$fitted.values` and `lm_model$residuals`. A preview of the fitted values and residuals for the lm_penguins model can be found below:
+
+```{r preview_residuals}
+head(lm_penguins$fitted.values)
+```
+
+```{r preview_fitted_values}
+head(lm_penguins$residuals)
+```
+
+The second diagnostic plot that can be helpful to us is the QQ plot of the residuals. To create a QQ plot, we will use two functions back-to-back: `qqnorm()` and `qqline()`.
+
+```{r QQ_plot_of_the_residuals_example}
+plot(lm_penguins, which = 2, id.n = 0)
+```
+
+Check out the lecture notes for information on how to interpret these plots!
+
+
+***
+
+
+## Lab Assignment
+
+Complete the following exercises. Some of the questions will require you to write code, some of them will require you to write code and report an answer, and some of them will require you to simply report an answer. If you run into any issues or errors, please pop into office hours or post to Piazza for help. Be sure to include screenshots of your errors so we can help diagnose the problem.
+
+In this lab, you will use the `cheddar` data set, which is composed of 30 observations and 4 variables. The variables are:
+
+- `taste`: a subjective taste score (in points)
+- `acetic`: the concentration of acetic acid (in %)
+- `hydrosulf`: the concentration of hydrogen sulfide (in %)
+- `lactic`: the concentration of lactic acid (in %)
+
+Some more background on the data (if you're interested): In a study of cheddar cheese from the LaTrobe Valley of Victoria, Australia, samples of cheese were analyzed for their chemical composition and were subjected to taste tests. Overall taste scores were obtained by combining the scores from several tasters.
+
+
+```{r read_cheddar}
+cheddar <- read.csv("cheddar.csv")
+```
+
+
+> **1.**  Create a scatterplot matrix of the four variables in the `cheddar` data set. In the following questions, we will be using `taste` as the response variable. Does a linear relationship seem appropriate between the response variable (`taste`) and each of the other three predictor variables? (i.e.; Do any of the scatterplots involving `taste` display a distinct non-linear pattern?)
+
+```{r exercise1}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+
+> **2.** Calculate the coefficient estimates for a *simple* linear regression model with `taste` as the response and `lactic` as the only predictor. Interpret the estimated slope coefficient within context.
+
+```{r exercise2}
+# Replace this text with your code
+
+```
+
+*Answer:* Replace this text with your answer. 
+
+
+
+> **3.** Create a scatterplot for the relationship of `taste` versus `lactic` and add the least squares regression line to the plot. Be sure to add appropriate labels and a title. (Hint: you will need to store the regression model you created in the second exercise.)
+
+```{r exercise3}
+# Replace this text with your code
+
+```
+
+
+
+> **4.** Fit a linear regression model with `taste` as the response and the other three variables (`acetic`, `hydrosulf`, and `lactic`) as predictors. Store the linear model as `lm_cheddar` and pass the stored model through the `summary()` function. Report the test statistic and corresponding p-value that test whether the overall model is effective in explaining the variability of the response. 
+
+```{r exercise4}
+# Replace this text with your code
+
+```
+
+**Test Statistic:** Replace this text with your answer.
+
+**p-value:** Replace this text with your answer.
+
+
+
+> **5.** Pass the `lm_cheddar` regression model through the `anova()` function. What is the sum of squares for the regression model (SSModel)? What is the mean square of the regression model (MSModel)?
+
+```{r exercise5}
+# Replace this text with your code
+
+```
+
+**SSModel:** Replace this text with your answer.  
+
+**MSModel:** Replace this text with your answer.  
+
+
+
+> **6.** Suppose a sample of cheddar has an acetic acid concentration of 5.8, a hydogren sulfide concentration of 7.5, and a lactic acid concentration of 1.8. Create a 95% *prediction* interval for this indivudal observation of cheddar. Would the 95% *confidence* interval for the mean response (of all cheddars with the same predictor values) be narrower or wider than the interval found?  
+
+```{r exercise6}
+# Replace this text with your code
+
+```
+
+**Answer:** The 95% confidence interval would be (narrower / wider) than the 95% prediction interval.
+
+
+
+> **7.** Create the residual plot for the `lm_cheddar` regression model. Describe what you see and comment on whether the linearity assumption and constant variance assumption necessary seem reasonably met.
+
+```{r exercise7}
+# Replace this text with your code
+
+``` 
+
+**Answer:** Replace this text with your answer.  
+
+
+
+> **8.** Create the QQ plot of the residuals. Describe what you see and comment on whether the normality assumption seems reasonably met.  
+
+```{r exercise8}
+# Replace this text with your code
+
+``` 
+
+**Answer:** Replace this text with your answer.  
+
+
+***
+
+
+## Wrap-Up and Submission
+
+1. Update the `author` field at the top of this document 
+2. Click **Knit** one last time 
+3. Locate your `stats413_lab02_report.pdf` file and upload it to Canvas. 
+4. Give yourself a high five - you are well on your way to learning R! 
+
