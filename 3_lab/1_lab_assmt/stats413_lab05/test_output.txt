@@ -1,0 +1,83 @@
+================================================================
+Lab 05 - Test / Verification Record
+Date: 2026-06-12
+Files tested: stats413_lab05_report.Rmd, stats413_lab05_report.pdf
+Verification script: verify_lab05.R (independent re-computation)
+================================================================
+
+---- TEST 1: Knit to PDF --------------------------------------
+Command: rmarkdown::render("stats413_lab05_report.Rmd",
+                           output_format = "pdf_document")
+Result: SUCCESS - all 53 R chunks executed, zero chunk errors,
+        22-page stats413_lab05_report.pdf produced.
+The three template chunks marked `error = T` (anova,
+logistic_regression_plot, fitted_value) now run cleanly because
+demo4 defines `logistic_diabetes`.
+
+---- TEST 2: Independent re-computation (PART A) ---------------
+Every numeric value cited in a written answer was re-computed
+from scratch by verify_lab05.R and compared to the answer text:
+
+A1  demo1 stepwise (full->null) selects wt, qsec, am        PASS
+A2  demo1 result identical to backward elimination          PASS
+A3  demo2 optimal lasso lambda = 3.446914                   PASS
+A4  demo3 WLS estimates: easiness 0.51952,
+    raterInterest 0.62269                                   PASS
+A5  demo4 estimates: chol 0.016310, age 0.054101            PASS
+A6  tutorial anova LRT p = 0.001351 (significant)           PASS
+A7  ex1 stepwise selects Education, Catholic,
+    Infant.Mortality, Agriculture (no Examination)          PASS
+A8  ex2 same 4 variables; adjusted R-squared = 0.6707       PASS
+A9  ex3 at lambda = 8 only Education slope is nonzero       PASS
+A10 ex3 at lambda = 9 ALL slope coefficients are 0          PASS
+A11 ex4 optimal lambda = 0.1035122 (set.seed(1234))         PASS
+A12 ex4 no variable removed (all 5 slopes nonzero)          PASS
+A13 ex5 WLS SEs = 3.0990, 0.4206, 0.0112                    PASS
+A14 ex5 every WLS SE < corresponding OLS SE
+    (OLS SEs = 5.1027, 0.5564, 0.0130)                      PASS
+A15 ex6 predicted P(failure | temp = 31F) = 0.9996088       PASS
+A16 ex7 LRT deviance = 1.3436, p = 0.2464                   PASS
+A17 ex8 pres Wald p = 0.2733 > 0.05 (not significant)       PASS
+
+---- TEST 3: Knitted PDF content checks (PART B) ---------------
+Text was extracted from the PDF with pdftools::pdf_text():
+
+B1  author is "Tianlang Chen"                               PASS
+B2  no "## Error" anywhere in the PDF                       PASS
+B3  no Chinese characters anywhere in the PDF               PASS
+B4  no leftover "Replace this text" placeholders            PASS
+B5  demo1 final model "mpg ~ wt + qsec + am" shown          PASS
+B6  demo2 optimal lambda 3.446914 shown                     PASS
+B7  demo3 easiness estimate 0.51952 shown                   PASS
+B8  demo4 chol estimate 0.016310 shown                      PASS
+B9  ex1/ex2 adjusted R-squared 0.6707 shown                 PASS
+B10 ex3 Education slope -0.02135743 at lambda = 8 shown     PASS
+B11 ex4 optimal lambda 0.1035122 shown                      PASS
+B12 ex5 WLS SEs (3.09898, 0.42065) shown                    PASS
+B13 ex6 predicted probability 0.9996088 shown               PASS
+B14 ex7 LRT deviance 1.3436 and p-value 0.2464 shown        PASS
+
+---- TEST 4: Knit reproducibility ------------------------------
+The Rmd was knitted a second time (output reknit_test.pdf) and
+12 deterministic key values were compared between the two PDFs:
+3.446914 / 0.51952 / 0.016310 / 0.6707 / 0.02135743 /
+0.1035122 / 3.09898 / 0.9996088 / 1.3436 / 0.2464 /
+0.001351 / 0.5095578
+Result: ALL 12 VALUES MATCH between the two knits.
+
+Note: the tutorial's ridge cross-validation chunk
+(`ridge_regression_cross_validation`) calls cv.glmnet() with NO
+preceding set.seed - the template places set.seed(1234) in the
+NEXT chunk (`optimal_lambda`), after the randomness has already
+occurred. The tutorial's printed optimal RIDGE lambda therefore
+varies between knits. This is the instructor template's design
+and was left untouched; it does not affect any demo or exercise
+answer (all lasso CV chunks used in answers are seeded BEFORE
+cv.glmnet runs and are fully reproducible).
+
+================================================================
+SUMMARY: 17/17 re-computation checks PASS,
+         14/14 PDF content checks PASS,
+         12/12 reproducibility keys MATCH.
+Final deliverable: stats413_lab05_report.pdf (22 pages).
+================================================================

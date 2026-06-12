@@ -1,0 +1,615 @@
+---
+title: 'Stats 413: Lab 5'
+author: "Instructional Team"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    theme: lumen
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Learning Objectives
+
+### Statistical Learning Objectives
+1. Perform various variable selection techniques
+1. Examine two methods of shrinkage 
+1. Implement weighted least squares
+1. Run logistic regression
+1. Learn how to bootstrap
+
+### R Learning Objectives
+1. Run different methods for variable select
+1. Explore ridge regression and lasso
+1. Include weights for model variances
+1. Run and explore logistic regression models
+1. Run for loops to bootstrap coefficient estimates
+
+### Functions Covered
+1. `step()`
+1. `model.matrix()`
+1. `glmnet()`
+1. `coef()`
+1. `cv.glmnet()`
+1. `$lambda.min`
+1. `lm(, weights = )`
+1. `glm(, family = "binomial")`
+1. `predict()`
+1. `anova()`
+1. `predictorEffects()`
+
+
+### Packages Used
+1. `glmnet`
+1. `effects`
+
+
+***
+
+
+## Lab Tutorial
+
+### Load (and Install) Packages
+
+For this lab, we will be using a few external packages that need to be installed to your local machine.
+
+**In your Console** (below this R Markdown document), run the following code:
+
+> install.packages("glmnet")
+> install.packages("effects")
+
+After the packages have finished installing, run the following code chunk:
+
+```{r load_packages, warning = FALSE, message = FALSE}
+library(glmnet)
+library(effects)
+library(ggplot2)
+```
+
+Please let us know if you get any errors during the installation process. 
+
+
+### Variable Selection
+
+For much of the lab tutorial, we will use the `mtcars` data set from class. More information on the data set can be found at the link below:
+
+- [mtcars](https://www.rdocumentation.org/packages/datasets/versions/3.6.2/topics/mtcars)
+
+Read in the data using the following code chunk. 
+
+```{r readmtcars}
+data(mtcars)
+```
+
+In lecture, we learned about a few variable selection techniques -- Forward Selection, Backward Elimination, and Stepwise Regression. We can perform all of these selection methods using the `step()` function. This function requires some trickier inputs than usual:
+
+- object: the *linear model* of the "starting" point
+- scope: the *formula* of the "ending" point
+- direction: "forward", "backward", or "both" (stepwise)
+- trace: TRUE or FALSE (TRUE outputs the individual steps, FALSE does not)
+
+Let's learn how to run forward selection. To create the "null" linear model (our "starting" point), we simply put a 1 for the predictor. 
+
+```{r object_forward_selection}
+lm_null <- lm(mpg ~ 1, data = mtcars)
+```
+
+Passing this stored model through the summary functions confirms that this is an "intercept-only" model. We will add predictors, one at a time, to this model.
+
+```{r null_model_results}
+summary(lm_null)
+```
+
+Note: we do not have to use the null model as our "starting" point. If there are predictors we wish to include in the model, we can add those to this linear model.
+
+For the "ending" point, we create the formula with all possible candidate predictors. We are *not* passing this formula through the `lm()` function.
+
+```{r scope_forward_selection}
+formula_full <- mpg ~ cyl + disp + hp + drat + wt + qsec + vs + am + gear + carb
+formula_full
+```
+
+We are now ready to run the `step()` function.
+
+```{r step_forward_selection}
+fs_model1 <- step(object = lm_null, 
+                  scope = formula_full, 
+                  direction = "forward", 
+                  trace = FALSE)
+
+summary(fs_model1)
+```
+
+Feel free to change the "trace" argument to `TRUE` and rerun the code chunk. For display / output purposes, I recommend setting it to `FALSE` so that you don't have lines and lines of output in your knitted file.
+
+We do not have to store the object and scope - and then add them to the `step()` function. Instead, we can directly add these arguments to the code, as seen below:
+
+```{r step_forward_selection_2}
+fs_model2 <- step(object = lm(mpg ~ 1, data = mtcars),
+                  scope = mpg ~ cyl + disp + hp + drat + wt + qsec + vs + am + gear + carb,
+                  direction = "forward",
+                  trace = FALSE)
+
+summary(fs_model2)
+```
+
+You should get the exact same results.
+
+
+Backward elimination works in a similar manner, but now the full linear model is our starting point and the null formula is the ending point. Remember, using a `.` for the predictor will include all of the variables from the data set as predictors.
+
+```{r step_backward_elimination}
+be_model <- step(object = lm(mpg ~ ., data = mtcars),
+                 scope = mpg ~ 1,
+                 direction = "backward",
+                 trace = FALSE)
+
+summary(be_model)
+```
+
+Note: the same variables are not chosen for the different techniques!
+
+
+To run stepwise regression, we would simply change the `direction` argument to "both". With stepqwise regression, we can start at the null model or the full model and work towards the full or the null model, respectively.  
+
+**Demo #1**: Run stepwise regression with the `mtcars` data set, predicting `mpg`. Start at the full model and work towards the null model. Compare these results to the results of the backward elimination technique. 
+
+```{r demo1}
+# Replace this text with your code
+
+```
+
+
+
+### Shrinkage Methods
+
+For this section, we need a new R package - `glmnet`. This package should have been installed and opened at the top of this lab file. If you have not done so, please head to the first section of the lab tutorial. 
+
+To perform ridge regression, we will utilize the `glmnet` function. This function takes in our response variable, the design matrix, and a value for alpha. Alpha is a tuning parameter for elastic net. 
+
+- When set to 0, the function runs Ridge Regression. 
+- When set to 1, the function runs Lasso.  
+
+We will once again use the `mtcars` data set, but this time we will use `hp` (horsepower) as the response variable. We will use all remaining variables a predictors. We can create our `x` and `y` inputs like so.
+
+```{r ridge_regression_data}
+y <- mtcars$hp
+x <- model.matrix(lm(hp ~ ., data = mtcars))
+```
+
+The `model.matrix()` function creates the design matrix for the specified linear model.
+
+From here, we run the `glmnet()` function with an alpha of 0 (for Ridge Regression) and store the model. 
+
+```{r ridge_regression_model}
+ridge_model <- glmnet(x, y, alpha = 0)
+```
+
+We can then pass the stored model through the `coef()` function for various values of lambda. Here, I have chosen to examine 0.1, 1, 10, and 100. 
+
+```{r ridge_regression_coefficients}
+coef(ridge_model, c(0.1, 1, 10, 100))
+```
+
+To find the optimal value for lambda, we can use the package's `cv.glmnet()` function to run cross validation. By default, the function will generate its own sequence for lambda (which is recommended). Passing the stored results through the plot function provides us with a good visual for the model fit versus log(lambda). 
+
+```{r ridge_regression_cross_validation}
+cv_ridge <- cv.glmnet(x, y, alpha = 0)
+
+plot(cv_ridge)
+```
+
+The dashed line highlights the optimal lambda. To retrieve this value, we use the code below. Cross validation is random so you may not get the same results every time you run the above code. We will use the `set.seed()` function to ensure everyone gets the same results. 
+
+```{r optimal_lambda}
+set.seed(1234)
+
+opt_ridge_lambda <- cv_ridge$lambda.min
+
+opt_ridge_lambda
+```
+
+Finally, we can pass the optimal lambda through our stored ridge model to get the desired coefficients. 
+
+```{r optimal_coefficients_for_ridge_regression}
+coef(ridge_model, opt_ridge_lambda)
+```
+
+**Demo #2**: Try it out using Lasso. Think about what value of `alpha` you should use!
+
+Create your model for lasso and store it as `lasso_model`. 
+
+```{r demo2a}
+# Replace this text with your code
+
+```
+
+Run cross validation (storing the results as `cv_lasso`) and plot the stored results.  
+
+```{r demo2b}
+set.seed(1234)
+
+# Replace this text with your code
+
+```
+
+Finally, retrieve and store the optimal lambda (as `optimal_lasso_lambda`) and output the coefficients of your stored lasso model for this tuning parameter. 
+
+```{r demo2c}
+# Replace this text with your code
+
+```
+
+You'll notice that some of the coefficients now have a `.` for their estimated value. Lasso also works as a variable selection technique. Lasso is a great approach when the effects are sparse (i.e. only a few predictors are needed to explain the response).
+
+
+
+### Weighted Least Squares
+
+For the two examples of weighted least squares, we will use the `galtonpeas` data set and the `rateprof` data set from lecture. More information on each data set can be found at the links below:
+
+- [galtonpeas](https://rdrr.io/rforge/alr4/man/galtonpeas.html)
+- [Rateprof](https://www.rdocumentation.org/packages/alr4/versions/1.0.5/topics/Rateprof)
+
+```{r read_data}
+peas <- read.csv("galtonpeas.csv")
+rateprof <- read.csv("rateprof.csv")
+```
+
+Incorporating weights into our model for the variances is quite simple. We use the same `lm()` function as before, but now add in the `weights` argument. The trickiest part is figuring out the correct formula for the weight. Remember that...
+
+$Var(\varepsilon_i|X=x_i)=\frac{\sigma^2}{w_i}$
+
+Often times, we set $\sigma^2$ equal to 1 and vary the weights accordingly. For the peas example, the observed response is an average and its sample standard deviation is reported alongside it. In this example, it would make sense to use the inverse of the sample variance for the individual weights:
+
+$w_i=\frac{1}{[s.d.(y_i)]^2}$
+
+And our resulting model would look like this:
+
+```{r wls_peas}
+wls_peas <- lm(Progeny ~ Parent, data = peas, weights = 1/SD^2)
+summary(wls_peas)
+```
+
+
+**Demo #3**: For the `rateprof` data, we wish to analyze how `easiness` and `raterInterest` explain the response `quality`. In this example, we will use the number of raters (`numRaters`) as the weight for the regression model. 
+
+```{r demo3}
+# Replace this text with your code
+
+```
+
+Think about it...if the weights are equal to the number of raters, would more raters mean that that observation provides more information for the model - or less information? (No typed response is required here.)
+
+
+
+### Logistic Regression
+
+For this section of the lab tutorial, we will use the `diabetes` data set. If a patient's glycosolated hemoglobin level is above 7, they are classified as diabetic. The variable `diabetic` is set to 1 for all patients with this high level, and 0 otherwise. More information on the data set can be found at the link below:
+
+- [diabetes](https://www.rdocumentation.org/packages/faraway/versions/1.0.7/topics/diabetes)
+
+```{r readDiabetes}
+diabetes <- read.csv("diabetes.csv")
+```
+
+To create a *logistic* regression model, we will now use the `glm()` function (instead of `lm()`) and include the argument `family = "binomial"`. 
+
+Let's start by creating a logistic regression model using the binary variable (`gender`) as the predictor. 
+
+```{r logistic_regression_gender}
+logistic_gender <- glm(diabetic ~ gender, data = diabetes, family = "binomial") 
+
+summary(logistic_gender)
+```
+
+What do the coefficients mean? Female is the reference category, which is represented by the intercept value. The intercept value of -1.0445 represents the **log odds** for females. We can get the odds of females being diabetic by running the following code:
+
+```{r female_odds}
+exp(logistic_gender$coefficients[1])
+```
+
+We could confirm these odds by creating a table of counts:
+
+```{r contingency_table}
+table(diabetes$diabetic, diabetes$gender)
+```
+
+The odds for females would be calculated as 19/54 = 0.3518 -- the same value we calculated above from the logistic regression model results. 
+
+What about the second coefficient -- the value of -0.3862 for `gendermale`? This value represents the log of the **odds ratio** between the female and male groups. We can get the odds ratio by running the following code: 
+
+```{r odds_ratio}
+exp(logistic_gender$coefficients[2])
+```
+
+So the odds of males having diabetes is 0.68 times the odds of females. We could consult the table again to confirm these values. The odds ratio would be calculated as (11/46)/(19/54) = 0.6796.
+
+```{r logistic_regression_cholesterol}
+logistic_chol <- glm(diabetic ~ chol, data = diabetes, family = "binomial") 
+summary(logistic_chol)
+```
+
+For a one mg/dL increase in cholesterol, we estimate an average increase of 0.01952 in the log odds. That's not very helpful, but we can change this!
+
+```{r odds_cholesterol}
+exp(logistic_chol$coefficients[2])
+```
+
+For a one mg/dL increase in cholesterol, we estimate the odds to be 1.02 times higher (or 2% higher), on average. What are the effects of a more substantial change - let's say 30 mg/dL of cholesterol.
+
+```{r odds_cholesterol_2}
+exp(30*logistic_chol$coefficients[2])
+```
+
+For a 30 mg/dL increase in cholesterol, we estimate the odds to be 1.80 times higher (or 80% higher), on average.
+
+We can plot the relationship too!
+
+```{r logistic_regression_visualization}
+x_chol <- seq(from = min(diabetes$chol), to = max(diabetes$chol), by = 0.01)
+y_chol <- predict(logistic_chol, data.frame(chol = x_chol), type = "response")
+
+plot(diabetic ~ chol, data = diabetes)
+lines(x_chol, y_chol)
+grid()
+```
+
+The first line of code creates a sequence that increments by 0.01 from the minimum to the maximum cholesterol value (the predictor variable from the data set). The second line of code calculates the predicted/fitted values using the `predict()` function (at the incremented predictor values created in the first line). The third line of code plots the observations and the fourth line of code adds the estimated logistic regression line. The last line of code adds a grid to the plot - a nice touch.
+
+While the graph creates a plot for many predicted/fitted values, we can use the following code to get the predicted/fitted value for a single observation.
+
+```{r compute_a_fitted_value}
+predict(logistic_chol, data.frame(chol = 350), type = "response")
+```
+
+We estimate that a person with a total cholesterol of 350 mg/dL has a 77% probability of being diabetic, on average.
+
+
+**Demo #4**: Create and store a model called `logistic_diabetes` that uses *both* `chol` *and* `age` to predict the response `diabetic`. Additional variables get added into the model the same as before (just use the `+` operator). Pass the stored model through the `summary()` function to examine the effect estimates and the significance.
+
+```{r demo4}
+# Replace this text with your code
+
+```
+
+The effect estimates get interpreted the same as above, with the caveat that we are now controlling for the other variables in the model.
+
+Because the second logistic regression model is nested within the first model, we can test the deviance to see if including `age` results in a significant improvement.
+
+```{r anova, error = T}
+anova(logistic_chol, logistic_diabetes, test = "LRT")
+```
+
+We find that the results are statistically significant!
+
+Now that there are two predictor variables, plotting can be a little trickier - so we use the `predictorEffects()` function within the `effects()` package to help us out. This function plots the effect of one variable while holding the other variable(s) constant.
+
+```{r logistic_regression_plot, error = T}
+plot(predictorEffects(logistic_diabetes), rescale.axis = FALSE, grid = TRUE)
+```
+
+To calculate the predicted/fitted value for the a new observation, we now have the following code:
+
+```{r fitted_value, error = T}
+predict(logistic_diabetes, data.frame(chol = 350, age = 40), type = "response")
+```
+
+
+
+### Bootstrapping (Optional)
+
+This next section is for reference only. It includes the bootstrapping code from the lecture notes - and a short description of what's going on.
+
+The code below creates a linear that predicts horsepower from fuel efficiency. Using the `summary()` function, we find the point estimate for the slope coefficient (-8.83). We would use this as our estimate of the true slope.  
+
+```{r original_estimates}
+lm_cars <- lm(hp ~ mpg, data = mtcars)
+
+summary(lm_cars)
+```
+
+If we are unsure about the variability around this estimate (or the distribution it follows), bootstrapping can help us define that uncertainty. 
+
+In Section 1 of the code below, we first define how many replications we wish to run (this should be a very large number) and then we create an empty vector (of the same size) to store the results of each replication.
+
+In Section 2 of the code below, we run a "for" loop which cycles through the code inside as many times as we specify (here we are running this from an index of 1 to the number of replications specified in Section 1). Inside the for loop, the first line of code takes a random sample (with replacement) from our data set. The `sample()` function use three arguments:
+
+ - The first argument is the range of what to sample. Here, we choose the entire `mtcars` data set (i.e. from 1 to the number of rows in the data set).
+ - The second argument is how many observations we wish to randomly take. Here, we would like to take the same size sample as the data set.
+ - The last argument is to specify that we wish to sample *with* replacement.
+ 
+This function only returns random integers so we must pass it through the `mtcars[]` data frame to extract the data of the corresponding rows. The second line of code inside the for loop retrieves the estimate of the slope coefficient for the linear model run on the sample randomly drawn on the first line. This is then stored in index "i" of the empty vector we created in Section 1. Try it out! (Note: sometimes it takes a little bit of time to run.)
+
+```{r bootstrap_example}
+# Section 1
+reps <- 10000
+bootstrap_dist <- vector(length = reps)
+
+# Section 2
+for (i in 1:reps) {
+  bootstrap_resample <- mtcars[sample(1:nrow(mtcars), nrow(mtcars), replace = TRUE), ]
+  bootstrap_dist[i] <- lm(hp ~ mpg, data = bootstrap_resample)$coefficients[2]
+}
+```
+
+To quantify the uncertainty of our estimate, we take the standard deviation of the stored bootstrapped estimates. 
+
+```{r bootstrapSummary}
+sd(bootstrap_dist)
+```
+
+From the original model, the standard error of the slope estimate was 1.31. This value shouldn't be too far off. 
+
+Finally, we can plot the bootstrapped distribution to get an idea of its shape.
+
+```{r bootstrap_histogram}
+# First store the bootstrap vector as a data frame
+bootstrapped_data <- data.frame(estimates = bootstrap_dist)
+
+# Then use ggplot to visualize the bootstrapped data
+ggplot(data = bootstrapped_data, aes(x = estimates)) + 
+  geom_histogram(bins = 30, color = "black", fill = "grey")+
+  labs(title = "Boostrapped Distribution",
+       x = "Estimates of the Slope",
+       y = "Frequency")+
+  theme_bw()
+```
+
+The distribution is roughly symmetric with a slight left skew. 
+
+Bootstrapping is a very helpful technique that can be used to quantify the uncertainty for any statistic (mean, median, variance, slope estimate, etc.)! 
+
+
+***
+
+
+## Lab Assignment
+
+Complete the following exercises. Some of the questions will require you to write code, some of them will require you to write code and report an answer, and some of them will require you to simply report an answer. If you run into any issues or errors, please pop into office hours or post to Piazza for help. Be sure to include screenshots of your errors so we can help diagnose the problem.
+
+
+For Exercises 1 - 4, you will be using the `swiss` data set. More information on the data set can be found using the link below:
+
+- [swiss](https://www.rdocumentation.org/packages/datasets/versions/3.6.2/topics/swiss)
+
+Read in the data set using the code chunk below.
+
+```{r read_swiss}
+swiss <- read.csv("swiss.csv", row.names = 1)
+```
+
+> **1.** Use stepwise regression to determine which variables should be selected for predicting `Fertility`. Start at the null model and work towards the full model. List the variables that are chosen via this variable selection technique.
+
+```{r exercise1}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+
+> **2.** Run stepwise regression again, but this time start at the full model and work towards the null model. Note any differences between these results and the results from Exercise 1. 
+
+```{r exercise2}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+
+> **3.** Create and store a Lasso model (named `swiss_lasso`) that predicts `Fertility` using all of the other variables in the data set. Test out various values for lambda. At what (approximate) value of lambda do all of the estimated slope coefficients go to 0? An integer value is fine here! 
+
+```{r exercise3}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+> **4.** Determine the optimal value for lambda. Calculate the estimated coefficient values at this optimal lambda. Do any of the variables get "removed" from the model (i.e. end up with an estimated slope coefficient of 0)? 
+
+```{r exercise4}
+set.seed(1234)
+
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+
+In an earlier lab, we used the `stopping` data set to create a model with a quadratic fit for the relationship between vehicle speed (mph) and stopping distance (ft). In the exercise below, you will recreate that model. Instead of using ordinary least squares, however, you will use weighted least squares to compute the model estimates. More information on the data set can be found using the link below: 
+
+- [stopping](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/cars.html)
+
+Read in the data set using the code chunk below.
+
+```{r read_stopping}
+stopping <- read.csv("stopping.csv")
+```
+
+The OLS model (from our earlier lab) is given to you below.
+
+```{r OLS_model}
+ols_stopping <- lm(distance ~ speed + I(speed^2), data = stopping)
+
+summary(ols_stopping)
+```
+
+> **5.** Refit the quadratic model, but use WLS with the assumption that: $Var(distance|speed) = speed * \sigma^2$. BE CAREFUL! Think about what the weights should be in this situation. In 1 - 2 sentences, compare the standard errors of your new model with the unweighted case.
+
+```{r exercise5}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.  
+
+
+
+For Exercises 6 - 8, you will be using the `challenger` data set (from the `alr4` package). You will be analyzing the binary response `failed` which indicates whether or not any O-rings failed during the flight. Note: there is also a variable called `fail` that indicates the number of failed O-rings -- you will not be using this variable. More information on the data set can be found using the link below:
+
+- [challenger](https://www.rdocumentation.org/packages/alr4/versions/1.0.5/topics/Challeng)
+
+Read in the data set using the code chunk below.
+
+```{r read_challenger}
+challenger <- read.csv("challenger.csv", row.names = 1)
+```
+
+
+> **6.** Create a store a logistic regression model (named `logistic_temp`) that predicts the binary variable `failed` with the variable `temp` (temperature in degrees F). Pass your stored model through the `summary()` function. Then, in the second code chunk, use the `predict()` function to calculate the predicted probability of an O-ring failure when the temperature is 31 degrees (F) - the launch temperature on Jan 20, 1986.
+
+```{r exercise6_model_and_summary_output}
+# Replace this text with your code
+
+```
+
+```{r exercise6_predicted_probability}
+# Replace this text with your code
+
+```
+
+
+
+> **7.** Create a store a second logistic regresison model (named `logistic_challenger`) that predicts `failed` using `temp` and `pres`. Use the `anova()` function to determine if this model is an improvement over the first model from Exercise 6.
+
+```{r exercise7}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer.
+
+
+
+> **8.** Using the `predictorEffects()` function, visualize the effect of each predictor variable on the response. Remember to include the argument `rescale.axis = FALSE`. Does the relationship of `pres` seem to be significant? Briefly explain why or why not.
+
+```{r exercise8}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your answer. 
+
+
+
+***
+
+
+## Wrap-Up and Submission
+1. Update the `author` field at the top of this document 
+2. Click **Knit** one last time 
+3. Locate your `stats413_lab05_report.pdf` file and upload it to Gradescope 
+4. Congrats - you're done with the lab component of this course! 

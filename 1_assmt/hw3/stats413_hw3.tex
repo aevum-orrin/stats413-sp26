@@ -1,0 +1,508 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!10},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+% small helper for slide citations
+\newcommand{\cic}[1]{{\footnotesize\textit{(#1)}}}
+
+\title{Stats 413: Homework 03}
+\author{Tianlang Chen}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+\textbf{Note on sourcing.} Every formula, rule of thumb, and variable name below is
+taken from the course lecture slides; the relevant \emph{Lecture} and \emph{slide}
+number is cited in italics next to each result. A companion file
+\texttt{hw3\_formula\_provenance.md} lists the same citations in one place, and the
+coding question (Q6) is reproduced in \texttt{stats413\_hw3\_code.Rmd}.
+
+%% ============================================================
+%% QUESTION 1
+%% ============================================================
+\section*{Question 1}
+
+We have a simple linear regression $E(Y\mid X)=\beta_0+\beta_1 X$ fit by OLS. In the
+scatterplot the fitted line has a \textbf{negative} slope; the vertical dashed line is
+$\bar{x}$ and the horizontal dashed line is $\bar{y}$. The three labelled points are
+approximately
+\[
+\text{(1)}\ (x\approx 30,\ y\approx 28),\qquad
+\text{(2)}\ (x\approx 44,\ y\approx 22),\qquad
+\text{(3)}\ (x\approx 47,\ y\approx 1).
+\]
+
+We use four facts from the slides:
+\begin{itemize}[noitemsep]
+  \item \textbf{Fitted value} $\hat{y}_i=\hat\beta_0+\hat\beta_1 x_i$ is the height of
+  the line at $x_i$. With a negative slope, the line is highest at the \emph{smallest}
+  $x$. \cic{Lec 1, sl.\ 24--27; Lec 2, sl.\ 20--21}
+  \item \textbf{Residual} $\hat\varepsilon_i=y_i-\hat{y}_i$ is the vertical distance
+  from the point to the line. \cic{Lec 1, sl.\ 27; Lec 2, sl.\ 21}
+  \item \textbf{Leverage} measures ``how extreme an observation is in terms of $X$'';
+  for $p=1$ it grows with the distance of $x_i$ from $\bar{x}$. \cic{Lec 11, sl.\ 6--8}
+  \item \textbf{Influence} measures how much the fit changes if the point is removed;
+  Cook's distance $D_k=\dfrac{\hat\varepsilon_k^2}{(p+1)\hat\sigma^2}\cdot\dfrac{h_{kk}}{(1-h_{kk})^2}$
+  combines \emph{both} a large residual and a large leverage. \cic{Lec 11, sl.\ 16--17}
+\end{itemize}
+
+\subsection*{Largest fitted value}
+The fitted value is the height of the (downward-sloping) line. Point 1 has the
+smallest $x$, so the line sits highest there.
+\[
+\boxed{\text{Observation 1 has the largest fitted value.}}
+\]
+
+\subsection*{Largest residual (in magnitude)}
+Point 1 lies a little above the line; Point 3 lies essentially \emph{on} the line
+(small residual); Point 2 sits far \emph{above} the line. The vertical gap is largest
+for Point 2.
+\[
+\boxed{\text{Observation 2 has the largest residual.}}
+\]
+
+\subsection*{Largest leverage (in magnitude)}
+Leverage depends only on distance from $\bar{x}$ \cic{Lec 11, sl.\ 6}. Points 2 and 3
+are far to the right of $\bar{x}$; Point 3 is the farthest.
+\[
+\boxed{\text{Observation 3 has the largest leverage.}}
+\]
+
+\subsection*{Largest influence (in magnitude)}
+Influence (Cook's distance) requires \emph{both} high leverage and a large residual
+\cic{Lec 11, sl.\ 16--17}.
+\begin{itemize}[noitemsep]
+  \item Point 1: low leverage (near $\bar{x}$) $\Rightarrow$ low influence.
+  \item Point 3: highest leverage, but it lies on the line so its residual is
+  $\approx 0$. Recall $\mathrm{Var}(\hat\varepsilon_i\mid X)=\sigma^2(1-h_{ii})$: as
+  $h_{ii}\to 1$ the residual is pulled toward $0$, so a high-leverage point that the
+  line already passes through is \emph{not} influential. \cic{Lec 11, sl.\ 9}
+  \item Point 2: high leverage \emph{and} a large residual $\Rightarrow$ largest
+  Cook's distance.
+\end{itemize}
+\[
+\boxed{\text{Observation 2 has the largest influence.}}
+\]
+
+%% ============================================================
+%% QUESTION 2
+%% ============================================================
+\section*{Question 2}
+
+The fitted model is \texttt{lm(GPA \textasciitilde{} HSGPA + SATV + SATM + HU + SS)},
+so there are $p=5$ predictors. From the output the residual degrees of freedom are
+$213$ and the $F$-statistic has $5$ and $213$ degrees of freedom.
+
+\subsection*{2.1 Dimensions of the design matrix}
+The design matrix $X$ has one row per observation and one column per coefficient
+(intercept $+$ predictors): $X$ is $n\times(p+1)$ \cic{Lec 2, sl.\ 12; Lec 10, sl.\ 11}.
+Here $p+1=6$, and since residual df $=n-(p+1)=213$ we get $n=213+6=219$.
+\[
+\boxed{X \text{ is } 219\times 6.}
+\]
+
+\subsection*{2.2 Predictor sub-model behind the VIF of SATV}
+The variance inflation factor is $\text{VIF}_i=\dfrac{1}{1-R_i^2}$, where $R_i^2$ is the
+$R^2$ of the \emph{predictor sub-model} that regresses $X_i$ on all of the
+\emph{other} predictors \cic{Lec 10, sl.\ 32--34, 40}. Solving for $R^2$,
+\[
+R^2_{\text{SATV}}=1-\frac{1}{\text{VIF}}=1-\frac{1}{1.44}=0.3056,
+\]
+which matches the stated value. The sub-model regresses SATV on the remaining four
+predictors:
+\[
+\boxed{E(\text{SATV}\mid X)=\alpha_0+\alpha_1\,\text{HSGPA}+\alpha_2\,\text{SATM}
++\alpha_3\,\text{HU}+\alpha_4\,\text{SS}.}
+\]
+(The coefficients are renamed $\alpha_j$ because this is a different regression; the
+order of the predictors does not matter.)
+
+\subsection*{2.3 Evidence of overparameterization?}
+Overparameterization means one predictor is an \emph{exact} linear combination of the
+others, so the columns of $X$ (and $X^\top X$) are linearly dependent, $X^\top X$ is
+singular, and $\hat\beta=(X^\top X)^{-1}X^\top Y$ cannot be computed; R then prints
+\texttt{NA} for the offending coefficient (``not defined because of singularities'').
+\cic{Lec 10, sl.\ 2--4, 13, 15}
+
+In the given output \emph{every} coefficient has an estimate, standard error,
+$t$-value, and $p$-value --- there are no \texttt{NA}s.
+\[
+\boxed{\text{No. There is no evidence of overparameterization.}}
+\]
+
+\subsection*{2.4 Evidence of overfitting?}
+Overfitting is a model that fits the \emph{sample} too well but does not generalize to
+the population; it tends to arise from high-order polynomials or too many predictors
+relative to the sample size, and the formal way to detect it is out-of-sample
+(cross-validation / bootstrapping) --- not from a single in-sample summary.
+\cic{Lec 10, sl.\ 49--50; Lec 14}
+
+Here $n=219$ is large relative to $p=5$, the fit is modest
+($R^2=0.3185$), and $R^2$ is very close to the adjusted $R^2$ ($0.3025$), so the
+penalty for the extra parameters is small.
+\[
+\boxed{\text{No. The provided in-sample output shows no evidence of overfitting.}}
+\]
+
+%% ============================================================
+%% QUESTION 3
+%% ============================================================
+\section*{Question 3}
+
+\textbf{Goal.} For simple linear regression, show $\hat\sigma^2_{\text{MLE}}$ is
+proportional to (but not equal to) the OLS estimate of $\sigma^2$.
+
+\medskip
+\noindent\textbf{Set-up} \cic{Lec 12, sl.\ 11--12}. The response satisfies
+$y_i\mid X=x_i \sim N\!\big(\beta_0+\beta_1 x_i,\ \sigma^2\big)$, giving the likelihood
+\[
+L=\prod_{i=1}^n \frac{1}{\sqrt{2\pi\sigma^2}}\,
+\exp\!\left\{\frac{-\big(y_i-(\hat\beta_0+\hat\beta_1 x_i)\big)^2}{2\hat\sigma^2}\right\},
+\]
+and the log-likelihood (exactly as written on Lec 12, sl.\ 12)
+\[
+\ell=\sum_{i=1}^n\log\!\frac{1}{\sqrt{2\pi}}
+-\frac{1}{2}\sum_{i=1}^n\log\hat\sigma^2
+-\frac{1}{2\hat\sigma^2}\sum_{i=1}^n\big(y_i-(\hat\beta_0+\hat\beta_1 x_i)\big)^2 .
+\]
+Following \textbf{Recommendation \#1}, write
+$\text{RSS}=\sum_{i=1}^n\big(y_i-(\hat\beta_0+\hat\beta_1 x_i)\big)^2$ (RSS does not
+depend on $\hat\sigma^2$), and collect the constants:
+\[
+\ell=-\frac{n}{2}\log(2\pi)-\frac{n}{2}\log\hat\sigma^2-\frac{\text{RSS}}{2\hat\sigma^2}.
+\]
+
+\noindent\textbf{Differentiate with respect to $\hat\sigma^2$} (Recommendation \#2:
+differentiate w.r.t.\ $\hat\sigma^2$, not $\hat\sigma$), using
+$\frac{d}{dx}\log(x)=\frac1x$ and $\frac{d}{dx}\!\left[\frac1x\right]=-\frac{1}{x^2}$:
+\begin{align*}
+\frac{d\ell}{d\hat\sigma^2}
+&= 0\;-\;\frac{n}{2}\cdot\frac{1}{\hat\sigma^2}
+\;-\;\frac{\text{RSS}}{2}\cdot\frac{d}{d\hat\sigma^2}\!\left[\frac{1}{\hat\sigma^2}\right]\\[2pt]
+&= -\frac{n}{2\hat\sigma^2}\;-\;\frac{\text{RSS}}{2}\cdot\left(-\frac{1}{(\hat\sigma^2)^2}\right)
+\;=\;-\frac{n}{2\hat\sigma^2}+\frac{\text{RSS}}{2(\hat\sigma^2)^2}.
+\end{align*}
+
+\noindent\textbf{Set equal to zero and solve:}
+\[
+-\frac{n}{2\hat\sigma^2}+\frac{\text{RSS}}{2(\hat\sigma^2)^2}=0
+\;\Longrightarrow\;
+\frac{\text{RSS}}{2(\hat\sigma^2)^2}=\frac{n}{2\hat\sigma^2}
+\;\Longrightarrow\;
+\text{RSS}=n\,\hat\sigma^2
+\;\Longrightarrow\;
+\boxed{\ \hat\sigma^2_{\text{MLE}}=\dfrac{\text{RSS}}{n}\ }.
+\]
+
+\noindent\textbf{Compare with OLS.} The OLS (unbiased) estimate divides RSS by the
+residual degrees of freedom $n-(p+1)$; for SLR $p=1$, so
+\[
+\hat\sigma^2_{\text{OLS}}=\frac{\text{RSS}}{\,n-2\,}
+\qquad\text{(the squared ``residual standard error'')}.
+\]
+Therefore
+\[
+\boxed{\ \hat\sigma^2_{\text{MLE}}
+=\frac{\text{RSS}}{n}
+=\frac{n-2}{n}\cdot\frac{\text{RSS}}{n-2}
+=\frac{n-2}{n}\,\hat\sigma^2_{\text{OLS}}\ }.
+\]
+The two estimates differ only by the constant factor $\frac{n-2}{n}$ (in general
+$\frac{n-(p+1)}{n}$). Since $\frac{n-2}{n}\neq 1$ they are \emph{proportional but not
+equal}; as $n\to\infty$ the factor $\to 1$ and they coincide. $\blacksquare$
+\cic{Lec 12, sl.\ 14: ``the MLE of $\sigma^2$ is proportional, but not equal to the OLS estimate''}
+
+%% ============================================================
+%% QUESTION 4
+%% ============================================================
+\section*{Question 4}
+
+The model uses a single indicator and no continuous predictor:
+$E(Y\mid X)=\beta_0+\beta_1 I$. Plugging in the two values of $I$
+\cic{Lec 6, sl.\ 4--7},
+\[
+E(Y\mid I=0)=\beta_0,\qquad E(Y\mid I=1)=\beta_0+\beta_1,
+\]
+so $\beta_0$ is the mean of the reference group, $\beta_0+\beta_1$ is the mean of the
+other group, and $\beta_1$ is the \textbf{difference between the two group means}.
+Testing $H_0:\beta_1=0$ vs.\ $H_a:\beta_1\neq 0$ therefore tests whether the two group
+means are equal.
+
+\begin{center}
+\begin{tabular}{ll}
+\underline{\hspace{1.5em}} & a test for one mean\\
+\underline{\hspace{1.5em}} & a test for one proportion\\
+$\boxed{\checkmark}$ & \textbf{a pooled test for a difference in two means}\\
+\underline{\hspace{1.5em}} & an unpooled test for a difference in two means\\
+\underline{\hspace{1.5em}} & an ANOVA (analysis of variances)\\
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Explanation.} The OLS regression model assumes a single, constant
+error variance $\sigma^2$ for all observations \cic{Lec 1: $\mathrm{Var}(Y\mid X)=\sigma^2$; Lec 4: constant-variance assumption}.
+A two-sample test that assumes the two groups share a common variance is precisely the
+\emph{pooled} (equal-variance) two-sample $t$-test, and its $t$-statistic and
+$p$-value equal those reported for $\hat\beta_1$. The other options do not fit: there
+are two groups (not one mean), the response is quantitative (not a proportion), and the
+\emph{unpooled} (Welch) test allows unequal variances, which contradicts the
+regression assumption. (An ANOVA with exactly two groups is algebraically equivalent
+since $F=t^2$, but the statistic reported for $\beta_1$ is the two-sided $t$, i.e.\ the
+pooled two-sample $t$-test.)
+
+%% ============================================================
+%% QUESTION 5
+%% ============================================================
+\section*{Question 5 — Nested models}
+
+A model is \textbf{nested} in the original if \emph{all} of its predictors appear in
+the original model --- equivalently, if it can be obtained from the original by setting
+some coefficients to $0$. The order of the terms does not matter, but a
+\emph{transformed} variable counts as a \emph{different} predictor.
+\cic{Lec 13, sl.\ 12--14}
+
+The original model's term set is
+\[
+\big\{\,1,\ I_{male},\ X_{chol},\ X_{chol}^2,\ X_{bmi},\ I_{male}X_{bmi}\,\big\}.
+\]
+
+\subsection*{5.1}
+$E(Y_{bp}\mid X)=\beta_0+\beta_1 I_{male}+\beta_2 X_{chol}+\beta_3 X_{chol}^2+\beta_4\log(X_{bmi})$.
+The term $\log(X_{bmi})$ is a transformation of $X_{bmi}$ and is \emph{not} one of the
+original predictors; there is no way to obtain $\log(X_{bmi})$ by zeroing coefficients.
+\[
+\boxed{\text{Not nested}} \quad\text{(transformed variable; Lec 13, sl.\ 14).}
+\]
+
+\subsection*{5.2}
+$E(Y_{bp}\mid X)=\beta_0+\beta_1 I_{TypeI}+\beta_2 I_{TypeII}+\beta_3 X_{chol}+\beta_4 X_{chol}^2$.
+The diabetes indicators $I_{TypeI},I_{TypeII}$ do not appear anywhere in the original
+model, so this model introduces new predictors.
+\[
+\boxed{\text{Not nested}}.
+\]
+
+\subsection*{5.3}
+$E(Y_{bp}\mid X)=\beta_0+\beta_1 I_{male}+\beta_2 X_{bmi}+\beta_3 I_{male}X_{bmi}$.
+Every term ($I_{male}$, $X_{bmi}$, $I_{male}X_{bmi}$) is in the original model; this is
+the original with the coefficients on $X_{chol}$ and $X_{chol}^2$ set to $0$.
+\[
+\boxed{\text{Nested}}.
+\]
+
+\subsection*{5.4}
+$E(Y_{bp}\mid X)=\beta_0+\beta_1 I_{male}+\beta_2 X_{chol}+\beta_3 X_{bmi}$.
+Every term ($I_{male}$, $X_{chol}$, $X_{bmi}$) is in the original model; this is the
+original with the coefficients on $X_{chol}^2$ and the interaction $I_{male}X_{bmi}$
+set to $0$.
+\[
+\boxed{\text{Nested}}.
+\]
+
+%% ============================================================
+%% QUESTION 6
+%% ============================================================
+\section*{Question 6 — Modeling fuel usage}
+
+Data: average per-capita fuel usage for the 50 states $+$ D.C.\ ($n=51$). The original
+data URL is no longer available, so we load the provided \texttt{fuel2001.rda} (kept in
+the same folder as the code). It loads a data frame \texttt{fuel2001} whose row names
+are already the state abbreviations, so --- unlike the old \texttt{read.csv} version ---
+there is no \texttt{X} column to assign as row names. After the same transformations as
+the prompt, we fit
+\[
+E(\text{Fuel}\mid X)=\beta_0+\beta_1\text{Tax}+\beta_2\text{Dlic}+\beta_3\text{Income}
++\beta_4\log(\text{Miles}).
+\]
+\begin{lstlisting}
+load("fuel2001.rda")          # loads the data frame `fuel2001` (rows = states)
+datafuel <- fuel2001
+datafuel$Fuel     <- 1000 * datafuel$FuelC / datafuel$Pop
+datafuel$Dlic     <- 1000 * datafuel$Drivers / datafuel$Pop
+datafuel$logMiles <- log(datafuel$Miles)
+datafuel <- datafuel[, c("Fuel","Tax","Dlic","Income","logMiles")]
+lm_fuel <- lm(Fuel ~ Tax + Dlic + Income + logMiles, data = datafuel)
+summary(lm_fuel)
+\end{lstlisting}
+
+\noindent\textbf{Model summary (values reproduced from the data):}
+\begin{verbatim}
+Coefficients:
+              Estimate  Std. Error  t value  Pr(>|t|)
+(Intercept)  154.1928    194.9062    0.791   0.4329
+Tax           -4.2280      2.0299   -2.083   0.0429
+Dlic           0.4719      0.1285    3.672   0.0006
+Income        -0.0061      0.0022   -2.797   0.0075
+logMiles      26.7552      9.3374    2.865   0.0063
+
+Residual standard error: 64.89 on 46 degrees of freedom
+Multiple R-squared: 0.5105,   Adjusted R-squared: 0.4679
+F-statistic: 11.99 on 4 and 46 DF,  p-value: 9.331e-07
+\end{verbatim}
+
+\subsection*{6.1 Diagnostic plots (linearity, constant variance, normality)}
+We assess the assumptions with a residuals-vs-fitted plot (linearity and constant
+variance) and a Normal Q--Q plot (normality), in the lab's style \cic{Lec 4, sl.\ 3--4, 6--8, 10--12}.
+
+\begin{lstlisting}
+plot(lm_fuel, which = 1, id.n = 0, add.smooth = FALSE)   # residuals vs fitted
+plot(lm_fuel, which = 2, id.n = 0)                       # Normal Q-Q
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{q6_diagnostics.png}
+\caption{Left: residuals vs fitted. Right: Normal Q--Q plot.}
+\end{figure}
+
+\noindent\textbf{Comment.} In the residuals-vs-fitted plot the points scatter fairly
+randomly around $0$ with no strong curvature and roughly constant vertical spread, so
+\emph{linearity} and \emph{constant variance} look reasonably met (there is one point
+on the far left with a large negative residual worth noting). In the Q--Q plot the
+points lie close to the reference line aside from mild departures in the tails, so
+\emph{normality} is also reasonably met. Overall the assumptions appear acceptable.
+
+\subsection*{6.2 Leverage of each point}
+Leverage is the hat-matrix diagonal $h_{ii}$ (\texttt{hatvalues()}); the average leverage
+is $\bar{h}=(p+1)/n=5/51=0.098$ \cic{Lec 11, sl.\ 6--8}. Following the lab, we plot
+leverage against Cook's distance and label each point by state.
+
+\begin{lstlisting}
+hatvalues(lm_fuel)
+ggplot(mapping = aes(x = cooks.distance(lm_fuel),
+                     y = hatvalues(lm_fuel))) +
+  geom_text(aes(label = row.names(datafuel))) +
+  geom_hline(yintercept = 5/51, linetype = "dashed") +  # average leverage (p+1)/n
+  labs(x = "Cook's Distance", y = "Leverage") + theme_bw()
+which.max(hatvalues(lm_fuel))                            # highest-leverage point
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{q6_leverage_vs_cooks.png}
+\caption{Leverage vs Cook's distance, labelled by state (dashed line $=$ average leverage). D.C.\ has the highest leverage; Alaska the largest Cook's distance.}
+\end{figure}
+
+\noindent\textbf{Answer.} The highest-leverage point is \textbf{Washington, D.C.}\ with
+$h=0.4149$ --- more than four times the average and above the $3\bar h$ line. Its
+predictor values are extreme: it has by far the \emph{smallest} highway mileage
+($\text{Miles}=1{,}534$, i.e.\ $\log\text{Miles}=7.34$ versus a mean of $\approx 10.9$),
+the \emph{lowest} driver proportion ($\text{Dlic}=700$ vs.\ mean $\approx 904$), and a
+relatively \emph{high} income ($\$37{,}383$, 49th of 51). Because D.C.\ is a single
+city rather than a state, it sits far from the other points in predictor space
+(especially on $\log$ Miles), which is exactly what produces high leverage
+\cic{Lec 11, sl.\ 6}.
+
+\subsection*{6.3 Residuals vs leverage; Cook's distance; is D.C.\ influential?}
+\begin{lstlisting}
+plot(lm_fuel, which = 5)                 # Residuals vs Leverage (Cook's contours)
+cooks.distance(lm_fuel)["DC"]            # Cook's D for the high-leverage point
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\textwidth]{q6_resid_leverage.png}
+\caption{Residuals vs leverage with Cook's distance contours at $0.5$ and $1$.}
+\end{figure}
+
+Cook's distance combines leverage and residual size,
+$D_k=\dfrac{\hat\varepsilon_k^2}{(p+1)\hat\sigma^2}\cdot\dfrac{h_{kk}}{(1-h_{kk})^2}$,
+with the rule of thumb $D_k>0.5$ ``high'' and $D_k>1$ ``problematic''
+\cic{Lec 11, sl.\ 16--17}. For D.C.,
+\[
+\boxed{D_{\text{DC}}=0.141},\qquad \text{standardized residual}\approx -1.0.
+\]
+Although D.C.\ has very high leverage, its residual is small (it lies close to the
+fitted surface --- consistent with $\mathrm{Var}(\hat\varepsilon_i\mid X)=\sigma^2(1-h_{ii})$,
+which shrinks the residual of high-leverage points; Lec 11, sl.\ 9). Its Cook's
+distance $0.141$ is well below $0.5$.
+\[
+\boxed{\text{D.C.\ is a high-leverage point but is \emph{not} an influential point.}}
+\]
+(For reference, the largest Cook's distance in the data set belongs to Alaska,
+$D_{\text{AK}}\approx 0.59$, which is the only point near the ``high'' threshold --- it is
+the right-most point in the leverage-vs-Cook's-distance plot in 6.2.)
+
+\subsection*{6.4 VIFs, pairwise correlations, multicollinearity}
+\begin{lstlisting}
+library(car)
+vif(lm_fuel)
+cor(datafuel[, c("Tax","Dlic","Income","logMiles")])
+\end{lstlisting}
+We suspect multicollinearity only when a VIF exceeds $5$ or a pairwise correlation
+exceeds $0.9$ in magnitude \cic{Lec 10, sl.\ 40, 43--44}.
+\[
+\begin{array}{lcccc}
+\text{VIF:} & \text{Tax }1.01 & \text{Dlic }1.04 & \text{Income }1.13 & \log\text{Miles }1.10
+\end{array}
+\]
+\[
+\text{Pairwise correlations among predictors:}\quad
+\begin{array}{l|cccc}
+ & \text{Tax} & \text{Dlic} & \text{Income} & \log\text{Miles}\\\hline
+\text{Tax}      & 1.00 & -0.09 & -0.01 & -0.04\\
+\text{Dlic}     & -0.09 & 1.00 & -0.18 & 0.03\\
+\text{Income}   & -0.01 & -0.18 & 1.00 & -0.30\\
+\log\text{Miles}& -0.04 & 0.03 & -0.30 & 1.00\\
+\end{array}
+\]
+All VIFs are essentially $1$ (far below $5$) and every pairwise correlation is small
+(largest in magnitude is Income vs.\ $\log$Miles at $-0.30$, far below $0.9$).
+\[
+\boxed{\text{No. There is no concern about multicollinearity in this regression.}}
+\]
+
+%% ============================================================
+%% APPENDIX — Posit Cloud
+%% ============================================================
+\section*{Appendix: Running Q6 (Posit Cloud or local VS Code)}
+The R Markdown file \texttt{stats413\_hw3\_code.Rmd} reproduces all of Question 6. Keep
+\texttt{fuel2001.rda} in the \emph{same folder} as the \texttt{.Rmd} so that
+\verb|load("fuel2001.rda")| can find it.
+
+\medskip
+\noindent\textbf{Posit Cloud}
+\begin{enumerate}[noitemsep]
+  \item Go to \href{https://posit.cloud}{posit.cloud} $\to$ \emph{New Project} $\to$
+  \emph{New RStudio Project} (or open your Stats 413 project).
+  \item In the \emph{Files} pane click \emph{Upload} and add \emph{both}
+  \texttt{stats413\_hw3\_code.Rmd} \emph{and} \texttt{fuel2001.rda}.
+  \item In the Console (first time only): \verb|install.packages("car")|.
+  \item Open the \texttt{.Rmd} and click \textbf{Knit} $\to$ \emph{Knit to PDF}
+  (TinyTeX ships with Posit Cloud; if it errors run \verb|tinytex::install_tinytex()| once).
+  Use the green \textcolor{gray}{$\blacktriangleright$} arrows to run chunks one at a time.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Local VS Code}
+\begin{enumerate}[noitemsep]
+  \item Install R and the ``R'' extension (REditorSupport); in an R console run
+  \verb|install.packages(c("car","ggplot2","rmarkdown","tinytex"))| then
+  \verb|tinytex::install_tinytex()|.
+  \item Open the \texttt{.Rmd}; click the \emph{Run Chunk} link above each chunk (or put
+  the cursor in a chunk and press \texttt{Cmd+Option+Enter}) to run chunk-by-chunk;
+  click \emph{Knit}/\emph{Preview} to build the PDF.
+  \item Make sure R's working directory is this folder (open the folder as the VS Code
+  workspace, or \verb|setwd()|) so \verb|load("fuel2001.rda")| finds the file.
+\end{enumerate}
+
+\end{document}

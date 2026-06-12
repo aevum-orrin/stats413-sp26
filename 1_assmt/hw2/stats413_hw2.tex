@@ -1,0 +1,499 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!10},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+\title{Stats 413: Homework 02}
+\author{Tianlang Chen}
+\date{}
+
+\begin{document}
+\maketitle
+
+%% ============================================================
+%% QUESTION 1 — NHL
+%% ============================================================
+\section*{Question 1}
+
+The model fitted in R is
+\begin{lstlisting}
+lm_nhl <- lm(G ~ Age + GP * Pos, data = nhl_sample)
+\end{lstlisting}
+
+From the output, the reference category for \texttt{Pos} is \textbf{C} (center), because the indicator variables shown are \texttt{PosD}, \texttt{PosLW}, and \texttt{PosRW}.
+
+\subsection*{1.1}
+
+The overall conditional mean function (CMF) is:
+\[
+E(G \mid X) = \beta_0 + \beta_1 X_{\text{Age}} + \beta_2 X_{\text{GP}} + \beta_3 I_D + \beta_4 I_{LW} + \beta_5 I_{RW} + \beta_6 X_{\text{GP}} I_D + \beta_7 X_{\text{GP}} I_{LW} + \beta_8 X_{\text{GP}} I_{RW}
+\]
+
+\noindent
+CMF for each position:
+\begin{itemize}
+  \item \textbf{Centers (C):} $I_D = I_{LW} = I_{RW} = 0$
+  \[
+    E(G \mid X, \text{Pos}=C) = \beta_0 + \beta_1 X_{\text{Age}} + \beta_2 X_{\text{GP}}
+  \]
+  \item \textbf{Defensemen (D):} $I_D = 1$, others $= 0$
+  \[
+    E(G \mid X, \text{Pos}=D) = (\beta_0 + \beta_3) + \beta_1 X_{\text{Age}} + (\beta_2 + \beta_6) X_{\text{GP}}
+  \]
+  \item \textbf{Left Wingers (LW):} $I_{LW} = 1$, others $= 0$
+  \[
+    E(G \mid X, \text{Pos}=LW) = (\beta_0 + \beta_4) + \beta_1 X_{\text{Age}} + (\beta_2 + \beta_7) X_{\text{GP}}
+  \]
+  \item \textbf{Right Wingers (RW):} $I_{RW} = 1$, others $= 0$
+  \[
+    E(G \mid X, \text{Pos}=RW) = (\beta_0 + \beta_5) + \beta_1 X_{\text{Age}} + (\beta_2 + \beta_8) X_{\text{GP}}
+  \]
+\end{itemize}
+
+\subsection*{1.2}
+
+The proportion of variance in the number of goals scored explained by our linear regression model is the Multiple $R^2$ from the R output:
+\[
+\boxed{R^2 = 0.3602}
+\]
+About $36.02\%$ of the variance in goals scored is explained by the model.
+
+\subsection*{1.3}
+
+The reference category is \textbf{C} (center). We can tell because the output shows indicator coefficients for \texttt{PosD}, \texttt{PosLW}, and \texttt{PosRW}, but not for \texttt{PosC}.
+
+\subsection*{1.4}
+
+The $p$-value of 0.20772 corresponds to the coefficient for \texttt{GP:PosRW}. This $p$-value is for the hypothesis test:
+\[
+H_0: \beta_8 = 0 \quad \text{vs.} \quad H_a: \beta_8 \neq 0
+\]
+In words: this tests whether, holding age constant, the slope of the linear relationship between number of games played and number of goals scored differs between right wingers and centers. With a $p$-value of 0.20772, at the $\alpha = 0.05$ significance level, we fail to reject $H_0$. There is not sufficient evidence to suggest that the slope for right wingers differs from the slope for centers.
+
+\subsection*{1.5}
+
+The coefficient for \texttt{Age} has an estimated value of $\hat{\beta}_1 = -0.25$ with a $p$-value of 0.18171.
+
+We test $H_0: \beta_1 = 0$ vs.\ $H_a: \beta_1 \neq 0$.
+
+Since $p = 0.18171 > 0.05$, we fail to reject $H_0$. There is not sufficient evidence to suggest that a linear relationship exists between age and number of goals scored, holding position and number of games played constant.
+
+\subsection*{1.6}
+
+The coefficient for \texttt{GP:PosD} tests exactly this question. It tests:
+\[
+H_0: \beta_6 = 0 \quad \text{vs.} \quad H_a: \beta_6 \neq 0
+\]
+From the output, the $p$-value for \texttt{GP:PosD} is $0.00884$. Since $0.00884 < 0.05$, we reject $H_0$. There is sufficient evidence to suggest that, holding age constant, the slope of the linear relationship between number of games played and number of goals scored differs between centers and defensemen.
+
+\subsection*{1.7}
+
+The slope for defensemen is $\beta_2 + \beta_6$. We need to test:
+\[
+H_0: \beta_2 + \beta_6 = 0 \quad \text{vs.} \quad H_a: \beta_2 + \beta_6 \neq 0
+\]
+This is \emph{not} directly available from the given output. The $t$-test for \texttt{GP} tests $\beta_2 = 0$ (the slope for centers), and the $t$-test for \texttt{GP:PosD} tests $\beta_6 = 0$ (the difference in slopes). Neither alone tests whether $\beta_2 + \beta_6 = 0$.
+
+We cannot answer this question from the given R output alone; a separate test (e.g., releveling the factor so that D is the reference, or using a linear contrast) would be needed.
+
+\subsection*{1.8}
+
+The estimated slopes for each position are:
+\begin{itemize}
+  \item \textbf{C:} $\hat{\beta}_2 = 0.55$
+  \item \textbf{D:} $\hat{\beta}_2 + \hat{\beta}_6 = 0.55 + (-0.47) = 0.08$
+  \item \textbf{LW:} $\hat{\beta}_2 + \hat{\beta}_7 = 0.55 + (-0.15) = 0.40$
+  \item \textbf{RW:} $\hat{\beta}_2 + \hat{\beta}_8 = 0.55 + (-0.28) = 0.27$
+\end{itemize}
+
+The position with the largest estimated slope is \textbf{C} (center), with an estimated slope of $\boxed{0.55}$.
+
+\subsection*{1.9}
+
+For a center who plays 60 games:
+\[
+E(G \mid \text{Pos}=C, GP=60) = \beta_0 + \beta_1 X_{\text{Age}} + \beta_2 (60)
+\]
+
+For a defenseman who plays 80 games:
+\[
+E(G \mid \text{Pos}=D, GP=80) = (\beta_0 + \beta_3) + \beta_1 X_{\text{Age}} + (\beta_2 + \beta_6)(80)
+\]
+
+Setting them equal (controlling for age means $X_{\text{Age}}$ cancels):
+\begin{align*}
+E(G \mid C, 60) &= E(G \mid D, 80) \\
+\beta_0 + \beta_1 X_{\text{Age}} + 60\beta_2 &= \beta_0 + \beta_3 + \beta_1 X_{\text{Age}} + 80\beta_2 + 80\beta_6
+\end{align*}
+
+Simplifying:
+\[
+60\beta_2 = \beta_3 + 80\beta_2 + 80\beta_6
+\]
+\[
+0 = \beta_3 + 20\beta_2 + 80\beta_6
+\]
+
+Therefore, the null hypothesis is:
+\[
+\boxed{H_0: \beta_3 + 20\beta_2 + 80\beta_6 = 0}
+\]
+
+\subsection*{1.10}
+
+Aaron Ekblad: Age $= 26$, Pos $=$ D, GP $= 71$.
+
+Since Pos = D, we have $I_D = 1$ and $I_{LW} = I_{RW} = 0$.
+\begin{align*}
+\hat{G} &= \hat{\beta}_0 + \hat{\beta}_1(26) + \hat{\beta}_2(71) + \hat{\beta}_3(1) + \hat{\beta}_6(71)(1) \\
+&= -18.00 + (-0.25)(26) + (0.55)(71) + 26.09(1) + (-0.47)(71) \\
+&= -18.00 - 6.50 + 39.05 + 26.09 - 33.37 \\
+&= \boxed{7.27}
+\end{align*}
+
+%% ============================================================
+%% QUESTION 2 — Diagnostic Plots
+%% ============================================================
+\section*{Question 2}
+
+\subsection*{2.1}
+
+\textbf{Left: Residuals vs.\ Fitted (checks linearity and constant variance).}
+The residuals appear to be randomly scattered around zero with no obvious pattern or systematic curvature. The spread of the residuals appears roughly constant across the range of fitted values. Both the linearity and constant variance assumptions appear to be reasonably met.
+
+\textbf{Right: Normal Q--Q plot (checks normality).}
+The points generally follow the diagonal reference line, with only slight deviations in the tails. The normality assumption appears to be reasonably met.
+
+\subsection*{2.2}
+
+\textbf{Left: Residuals vs.\ Fitted (checks linearity and constant variance).}
+There is a clear ``fan shape'' in the residual plot: the spread of residuals increases as the fitted values increase. This indicates that the constant variance assumption is \textbf{not} met. Additionally, there may be some curvature, suggesting that the linearity assumption may also be questionable.
+
+\textbf{Right: Normal Q--Q plot (checks normality).}
+The points deviate substantially from the diagonal line, especially in the upper tail where the standardized residuals are much larger than expected. The normality assumption does \textbf{not} appear to be met.
+
+%% ============================================================
+%% QUESTION 3 — Predicting Income
+%% ============================================================
+\section*{Question 3}
+
+The data file \texttt{edu.csv} contains 300 observations with variables \texttt{Education} (in years), \texttt{Income} (in thousands USD), and \texttt{Millenial} (indicator).
+
+\subsection*{3.1}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\textwidth]{q3_1_scatterplot.png}
+\caption{Scatterplot of Income vs Education}
+\end{figure}
+
+The association appears to be approximately linear with a weak negative trend: respondents with more education tend to have slightly lower income. However, there is substantial variability.
+
+We fit Analysis I:
+\begin{lstlisting}
+lm1 <- lm(Income ~ Education, data = edu)
+summary(lm1)
+\end{lstlisting}
+
+\begin{verbatim}
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)
+(Intercept)  25.2100     1.2392  20.344  < 2e-16 ***
+Education    -0.5172     0.1277  -4.051  6.5e-05 ***
+
+Residual standard error: 5.38 on 298 degrees of freedom
+Multiple R-squared:  0.0522
+\end{verbatim}
+
+The fitted model (Analysis I) is:
+\[
+\boxed{\widehat{\text{Income}} = 25.2100 - 0.5172 \cdot \text{Education}}
+\]
+
+\subsection*{3.2}
+
+We test whether the population-level slope coefficient on \texttt{Education} is less than $-0.1$:
+\[
+H_0: \beta_1 = -0.1 \quad \text{vs.} \quad H_a: \beta_1 < -0.1
+\]
+
+The test statistic is:
+\[
+t = \frac{\hat{\beta}_1 - (-0.1)}{SE(\hat{\beta}_1)} = \frac{-0.5172 - (-0.1)}{0.1277} = \frac{-0.4172}{0.1277} = -3.268
+\]
+
+Under $H_0$, $t \sim t_{298}$. The $p$-value for a one-sided (left-tailed) test is:
+\[
+p = P(t_{298} \leq -3.268) \approx 0.0006
+\]
+
+Since $p = 0.0006 < \alpha = 0.05$, we reject $H_0$. There is sufficient evidence to conclude that the population-level slope on \texttt{Education} is less than $-0.1$.
+
+\bigskip
+\noindent
+\textbf{90\% Confidence Interval for $\beta_1$:}
+\begin{lstlisting}
+confint(lm1, "Education", level = 0.90)
+\end{lstlisting}
+
+\[
+\boxed{90\% \text{ CI for } \beta_1: (-0.7279, -0.3066)}
+\]
+
+\subsection*{3.3}
+
+We fit Analysis II with the interaction:
+\begin{lstlisting}
+lm2 <- lm(Income ~ Education * Millenial, data = edu)
+summary(lm2)
+\end{lstlisting}
+
+\begin{verbatim}
+Coefficients:
+                        Estimate Std. Error t value Pr(>|t|)
+(Intercept)             21.12971    1.23767  17.072  < 2e-16 ***
+Education                0.39905    0.14565   2.740  0.00652 **
+MillenialTRUE           -8.15296    1.89865  -4.294 2.38e-05 ***
+Education:MillenialTRUE -0.08595    0.19761  -0.435  0.66393
+
+Residual standard error: 3.655 on 296 degrees of freedom
+Multiple R-squared:  0.5654
+\end{verbatim}
+
+The unconditional model (Analysis II) is:
+\[
+E(\text{Income} \mid X) = \beta_0 + \beta_1 X_{\text{Edu}} + \beta_2 I_{\text{Mill}} + \beta_3 X_{\text{Edu}} \cdot I_{\text{Mill}}
+\]
+\[
+\widehat{\text{Income}} = 21.1297 + 0.3991 \cdot \text{Education} - 8.1530 \cdot I_{\text{Mill}} - 0.0860 \cdot \text{Education} \cdot I_{\text{Mill}}
+\]
+
+\noindent
+\textbf{Prediction equation for non-Millennials} ($I_{\text{Mill}} = 0$):
+\[
+\boxed{\widehat{\text{Income}} = 21.1297 + 0.3991 \cdot \text{Education}}
+\]
+
+\textbf{Prediction equation for Millennials} ($I_{\text{Mill}} = 1$):
+\[
+\widehat{\text{Income}} = (21.1297 - 8.1530) + (0.3991 - 0.0860) \cdot \text{Education}
+\]
+\[
+\boxed{\widehat{\text{Income}} = 12.9768 + 0.3131 \cdot \text{Education}}
+\]
+
+\subsection*{3.4}
+
+The difference between the population-level slope coefficients on \texttt{Education} for Millennials vs.\ non-Millennials is captured by $\beta_3$ (the interaction coefficient \texttt{Education:MillenialTRUE}).
+
+A 90\% confidence interval for $\beta_3$:
+\begin{lstlisting}
+confint(lm2, "Education:MillenialTRUE", level = 0.90)
+\end{lstlisting}
+\[
+\boxed{90\% \text{ CI for } \beta_3: (-0.4120, \; 0.2401)}
+\]
+
+This interval \textbf{does} contain 0. We could have anticipated this from the R output in 3.3: the $p$-value for the interaction term is $0.664$, which is far greater than $0.10$ (the significance level corresponding to a 90\% CI). Since we fail to reject $H_0: \beta_3 = 0$ at $\alpha = 0.10$, the 90\% CI must contain 0.
+
+\subsection*{3.5}
+
+There is no contradiction between the two analyses. The two models are different and use different sets of predictors, so the coefficients have different interpretations.
+
+In Analysis I, the slope on \texttt{Education} is $-0.5172$, meaning that across all respondents (both Millennials and non-Millennials pooled together), more education is associated with lower income. This is because Millennials tend to have more education but substantially lower incomes overall, creating a confounding effect.
+
+In Analysis II, we control for \texttt{Millenial} status. \emph{Within} each group, the slope on \texttt{Education} is positive (0.399 for non-Millennials, 0.313 for Millennials). This means that, among people of the same generation, more education is associated with higher income. The apparent contradiction is an example of \textbf{Simpson's paradox}: the direction of the association reverses when we account for a confounding variable (Millennial status).
+
+%% ============================================================
+%% QUESTION 4 — Coefficient of Determination Equivalency
+%% ============================================================
+\section*{Question 4}
+
+We are given that:
+\[
+R^2 = \frac{SSModel}{SSTotal} = \frac{SSTotal - SSError}{SSTotal}
+\]
+
+and:
+\[
+F = \frac{SSModel}{SSError} \cdot \frac{n - (p+1)}{p}
+\]
+
+We want to show that $F = \dfrac{R^2}{1 - R^2} \cdot \dfrac{n - (p+1)}{p}$.
+
+\bigskip
+\noindent\textbf{Proof:}
+
+Start with the formula for $R^2$:
+\[
+R^2 = \frac{SSModel}{SSTotal}
+\]
+
+This gives us:
+\[
+SSModel = R^2 \cdot SSTotal
+\]
+
+Also:
+\[
+1 - R^2 = 1 - \frac{SSModel}{SSTotal} = \frac{SSTotal - SSModel}{SSTotal} = \frac{SSError}{SSTotal}
+\]
+
+So:
+\[
+SSError = (1 - R^2) \cdot SSTotal
+\]
+
+Now compute the ratio:
+\[
+\frac{SSModel}{SSError} = \frac{R^2 \cdot SSTotal}{(1 - R^2) \cdot SSTotal} = \frac{R^2}{1 - R^2}
+\]
+
+Substituting into the $F$-statistic formula:
+\[
+F = \frac{SSModel}{SSError} \cdot \frac{n - (p+1)}{p} = \frac{R^2}{1 - R^2} \cdot \frac{n-(p+1)}{p}
+\]
+
+\[
+\boxed{F = \frac{R^2}{1 - R^2} \cdot \frac{n-(p+1)}{p}} \qquad \blacksquare
+\]
+
+%% ============================================================
+%% QUESTION 5 — Blood Pressure
+%% ============================================================
+\section*{Question 5}
+
+\subsection*{5.1}
+
+Given the findings:
+\begin{itemize}
+  \item Age and blood pressure: linear relationship $\Rightarrow$ include $X_{\text{age}}$ as a linear term.
+  \item BMI and blood pressure: curved relationship $\Rightarrow$ include $X_{\text{BMI}}$ and $X_{\text{BMI}}^2$ (quadratic term).
+  \item Diabetes does not impact slopes/effects $\Rightarrow$ no interaction terms needed; include only main effects for diabetes.
+\end{itemize}
+
+Diabetes has three groups (None, Type I, Type II), so we need two indicator variables. The correct answer is the \textbf{fourth} option:
+\[
+\boxed{E(Y_{bp} \mid X) = \beta_0 + \beta_1 X_{\text{age}} + \beta_2 X_{\text{BMI}} + \beta_3 X_{\text{BMI}}^2 + \beta_4 I_{TypeI} + \beta_5 I_{TypeII}}
+\]
+
+This is correct because:
+\begin{itemize}
+  \item The linear $X_{\text{age}}$ term captures the linear relationship between age and blood pressure.
+  \item Both $X_{\text{BMI}}$ and $X_{\text{BMI}}^2$ are needed to capture the curved relationship between BMI and blood pressure.
+  \item $I_{TypeI}$ and $I_{TypeII}$ are indicator variables for the diabetes factor (with ``None'' as reference), included as main effects only since diabetes does not impact slopes.
+  \item No interaction terms are needed since diabetes does not affect the relationships.
+\end{itemize}
+
+\subsection*{5.2}
+
+A quadratic term for the diabetes variable would have no effect on the model because diabetes is a categorical variable represented by indicator variables. An indicator variable $I$ takes values 0 or 1 only. Since $0^2 = 0$ and $1^2 = 1$, we have:
+\[
+I^2 = I
+\]
+for any indicator variable. Therefore, $I_{TypeI}^2 = I_{TypeI}$ and $I_{TypeII}^2 = I_{TypeII}$. Including the squared indicator would create a column in the design matrix that is identical to the original indicator column. This means the squared term is perfectly collinear with the original indicator, and adding it provides no new information to the model. The model would be unchanged.
+
+%% ============================================================
+%% QUESTION 6 — mtcars (Log Transformation of Predictor)
+%% ============================================================
+\section*{Question 6}
+
+The model fitted is:
+\begin{lstlisting}
+lm_mtcars <- lm(mpg ~ log(hp), data = mtcars)
+\end{lstlisting}
+
+This is a model with a log-transformed predictor:
+\[
+E(\text{mpg} \mid X) = \beta_0 + \beta_1 \log(X_{\text{hp}})
+\]
+
+From the output: $\hat{\beta}_0 = 72.640$, $\hat{\beta}_1 = -10.764$.
+
+\subsection*{6.1}
+
+For a model $E(Y|X) = \beta_0 + \beta_1 \log(X)$, when $X$ increases by $k\%$, the new $X$ is $X \cdot (1 + k/100)$, so:
+\begin{align*}
+\Delta \hat{Y} &= \hat{\beta}_1 \left[\log\!\left(X \cdot \left(1 + \frac{k}{100}\right)\right) - \log(X)\right] \\
+&= \hat{\beta}_1 \cdot \log\!\left(1 + \frac{k}{100}\right)
+\end{align*}
+
+For a 10\% increase in horsepower:
+\[
+\Delta \hat{Y} = \hat{\beta}_1 \cdot \log(1.10) = (-10.764)(0.09531) = -1.026
+\]
+
+\[
+\boxed{\text{For a 10\% increase in horsepower, we would estimate an average decrease of } 1.03 \text{ mpg in fuel efficiency.}}
+\]
+
+\subsection*{6.2}
+
+The correct answer is: \textbf{Analyze the diagnostic plots (as well as the histograms of the individual variables)}.
+
+The primary purpose of log transformations is to help the model reasonably meet the regression assumptions (linearity, constant variance, normality). We should examine the residual plot for patterns (e.g., ``fan shape'' indicating non-constant variance) and histograms for right-skewed distributions. Neither $R^2$ nor RMSE alone determines whether transformations are needed --- especially when the response is log-transformed, the RMSE units change and are no longer directly comparable.
+
+%% ============================================================
+%% QUESTION 7 — Log Base 10 Transformation
+%% ============================================================
+\section*{Question 7}
+
+The model is:
+\[
+E[\log_{10}(Y) \mid X] = \beta_0 + \beta_1 X
+\]
+
+We are given that $E[\log_{10}(Y) \mid X] \approx \log_{10}[E(Y \mid X)]$.
+
+\bigskip
+\noindent\textbf{Derivation:}
+
+Consider $X$ increasing by 1 unit (from $x$ to $x + 1$):
+\begin{align*}
+\log_{10}[E(Y \mid X = x+1)] - \log_{10}[E(Y \mid X = x)] &= (\beta_0 + \beta_1(x+1)) - (\beta_0 + \beta_1 x) \\
+&= \beta_1
+\end{align*}
+
+Using the property $\log(a) - \log(b) = \log(a/b)$:
+\[
+\log_{10}\!\left[\frac{E(Y \mid X = x+1)}{E(Y \mid X = x)}\right] = \beta_1
+\]
+
+Exponentiating both sides (with base 10):
+\[
+\frac{E(Y \mid X = x+1)}{E(Y \mid X = x)} = 10^{\beta_1}
+\]
+
+Therefore:
+\[
+E(Y \mid X = x+1) = 10^{\beta_1} \cdot E(Y \mid X = x)
+\]
+
+\bigskip
+\noindent\textbf{Interpretation:}
+
+For a 1-unit increase in $X$, the estimated average $Y$ is \textbf{multiplied by $10^{\hat{\beta}_1}$}.
+
+Equivalently, the estimated percentage change in $Y$ is:
+\[
+\boxed{(10^{\hat{\beta}_1} - 1) \times 100\%}
+\]
+
+This is analogous to the natural log case where $Y$ is multiplied by $e^{\hat{\beta}_1}$, but here we use base 10 instead of base $e$.
+
+\end{document}

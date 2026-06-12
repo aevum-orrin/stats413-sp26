@@ -1,0 +1,143 @@
+---
+title: "Stats 413 — Homework 03, Question 6 (Modeling Fuel Usage)"
+author: "Tianlang Chen"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: false
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 4.2, fig.align = "center")
+```
+
+```{r libraries}
+library(car)        # vif()
+library(ggplot2)    # leverage vs Cook's distance plot
+```
+
+<!--
+==================================================================
+HOW TO RUN THIS FILE (Posit Cloud OR local VS Code)
+==================================================================
+The original data URL is no longer available, so this file loads the
+"fuel2001.rda" file the professor provided. Keep that file in the SAME
+folder as this .Rmd.
+
+--- Posit Cloud ---
+1. https://posit.cloud -> New Project -> New RStudio Project
+   (or open your existing Stats 413 project).
+2. Files pane -> Upload -> upload BOTH this .Rmd AND fuel2001.rda.
+3. First time only, in the Console: install.packages("car")
+4. Open this .Rmd -> Knit -> "Knit to PDF".
+   (If Knit-to-PDF errors once: run tinytex::install_tinytex() then Knit again.)
+
+--- Local VS Code ---
+1. Install R + the "R" extension (REditorSupport); in R run
+   install.packages(c("car","ggplot2","rmarkdown","tinytex")); tinytex::install_tinytex()
+2. Open this .Rmd; click "Run Chunk" above each chunk (or Cmd+Option+Enter)
+   to run chunk-by-chunk; click Knit/Preview to make the PDF.
+3. Make sure R's working directory is this folder so load("fuel2001.rda")
+   finds the file (Session menu / setwd(), or open the folder as the workspace).
+==================================================================
+-->
+
+## Setup: load and format the data
+
+The professor's `fuel2001.rda` loads a data frame called `fuel2001` whose row
+names are the state abbreviations (so there is no `X` column to set as row names,
+unlike the old `read.csv()` version). We apply the same transformations from the
+prompt.
+
+```{r data}
+load("fuel2001.rda")          # loads the data frame `fuel2001`
+datafuel <- fuel2001
+datafuel$Fuel     <- 1000 * datafuel$FuelC / datafuel$Pop
+datafuel$Dlic     <- 1000 * datafuel$Drivers / datafuel$Pop
+datafuel$logMiles <- log(datafuel$Miles)
+datafuel <- datafuel[, c("Fuel", "Tax", "Dlic", "Income", "logMiles")]
+
+dim(datafuel)     # 51 rows (50 states + DC), 5 columns
+head(datafuel)
+```
+
+## 6.1 Fit the model; diagnostic plots (linearity, constant variance, normality)
+
+```{r fit}
+lm_fuel <- lm(Fuel ~ Tax + Dlic + Income + logMiles, data = datafuel)
+summary(lm_fuel)
+```
+
+```{r residual_plot}
+# residuals vs fitted -> linearity & constant variance
+plot(lm_fuel, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+```{r qq_plot}
+# Normal Q-Q -> normality
+plot(lm_fuel, which = 2, id.n = 0)
+```
+
+**Comment.** The residuals-vs-fitted plot shows a fairly random scatter around 0 with
+no strong curvature and roughly constant spread, so *linearity* and *constant variance*
+look reasonably met. The Normal Q–Q points fall close to the reference line apart from
+mild tail deviations, so *normality* is reasonably met. The assumptions appear
+acceptable.
+
+## 6.2 Visualize the leverage of each point
+
+Leverage is the hat-matrix diagonal `hatvalues()`; the average leverage is
+$(p+1)/n = 5/51 \approx 0.098$. Following the lab, we plot leverage against Cook's
+distance and label each point by state.
+
+```{r leverage}
+# leverage of each observation
+hatvalues(lm_fuel)
+
+# plot leverage vs Cook's distance, labelled by state (as in lab)
+ggplot(mapping = aes(x = cooks.distance(lm_fuel),
+                     y = hatvalues(lm_fuel))) +
+  geom_text(aes(label = row.names(datafuel))) +
+  geom_hline(yintercept = 5/51, linetype = "dashed") +   # average leverage (p+1)/n
+  labs(x = "Cook's Distance", y = "Leverage") +
+  theme_bw()
+
+# the single highest-leverage point and its predictor values
+which.max(hatvalues(lm_fuel))
+datafuel[which.max(hatvalues(lm_fuel)), ]
+summary(datafuel[, c("Tax", "Dlic", "Income", "logMiles")])
+```
+
+**Answer.** The highest-leverage point is **DC** (Washington, D.C.) with
+$h \approx 0.41$ — far above the average leverage $5/51 \approx 0.098$. DC has by far the
+smallest `logMiles` (smallest `Miles`), the lowest `Dlic`, and a relatively high
+`Income`, so it sits far from the other observations in predictor space (DC is a single
+city, not a state), which is what gives it such high leverage.
+
+## 6.3 Residuals vs leverage; Cook's distance; influential?
+
+```{r resid_leverage}
+plot(lm_fuel, which = 5)                 # Residuals vs Leverage with Cook's contours
+round(cooks.distance(lm_fuel)["DC"], 4)  # Cook's D for the high-leverage point (DC)
+round(sort(cooks.distance(lm_fuel), decreasing = TRUE)[1:5], 4)
+```
+
+**Answer.** DC's Cook's distance is about **0.14**, and its standardized residual is
+about $-1$ (not an outlier). Despite its high *leverage*, DC's small residual means it
+does not move the fit much, and $0.14$ is well below the rule-of-thumb cutoff of $0.5$.
+So **DC is a high-leverage point but is NOT an influential point.** (The largest Cook's
+distance belongs to Alaska, $\approx 0.59$.)
+
+## 6.4 Variance inflation factors and pairwise correlations
+
+```{r vif}
+vif(lm_fuel)
+round(cor(datafuel[, c("Tax", "Dlic", "Income", "logMiles")]), 3)
+```
+
+**Answer.** All VIFs are essentially 1 (far below the rule-of-thumb threshold of 5),
+and every pairwise correlation among the predictors is small in magnitude (the largest
+is `Income` vs `logMiles` at about $-0.30$, far below 0.9). **There is no concern about
+multicollinearity in this regression.**

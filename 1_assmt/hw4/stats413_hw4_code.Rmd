@@ -1,0 +1,112 @@
+---
+title: "Stats 413 — Homework 04, Question 5 (Cross-validating a model for hybrid cars)"
+author: "Tianlang Chen"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: false
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 4, fig.align = "center")
+```
+
+<!--
+==================================================================
+HOW TO RUN THIS FILE (Posit Cloud OR local VS Code)
+==================================================================
+Keep hybrid_car.csv AND train_hybrid_car.csv in the SAME folder as this .Rmd.
+
+--- Posit Cloud ---
+1. https://posit.cloud -> New Project -> New RStudio Project (or open your project).
+2. Files pane -> Upload -> upload this .Rmd, hybrid_car.csv, and train_hybrid_car.csv.
+3. Open this .Rmd -> Knit -> "Knit to PDF".
+   (If Knit-to-PDF errors once: run tinytex::install_tinytex() then Knit again.)
+
+--- Local VS Code ---
+1. Install R + the "R" extension (REditorSupport); in R run
+   install.packages(c("rmarkdown","tinytex")); tinytex::install_tinytex()
+2. Open this .Rmd; click "Run Chunk" above each chunk (or Cmd+Option+Enter)
+   to run chunk-by-chunk; click Knit/Preview to make the PDF.
+3. Set the working directory to this folder so read.csv() finds the CSV files.
+==================================================================
+-->
+
+## Setup (code given in the prompt)
+
+```{r setup_data}
+hybrid <- read.csv("hybrid_car.csv")
+dat <- data.frame(lmsrp = log(hybrid$msrp),
+                  lmpg  = log(hybrid$mpg),
+                  mpg   = hybrid$mpg)
+trainind <- read.csv("train_hybrid_car.csv")$train
+
+nrow(dat)        # 153 cars
+table(trainind)  # TRUE = training, FALSE = test
+```
+
+## 5.1 Define the training and test sets
+
+```{r split}
+train <- dat[trainind, ]    # logical TRUE  -> training set
+test  <- dat[!trainind, ]   # logical FALSE -> test set
+c(train = nrow(train), test = nrow(test))   # 107 train, 46 test
+```
+
+## 5.2 Fit 11 models on the training set; report out-of-sample RMSPE
+
+We fit each model on `train`, predict for `test`, and compute
+$\text{RMSPE} = \sqrt{\frac{1}{N_{test}}\sum_{i \in test}(y_i - \hat y_i)^2}$
+on the `lmsrp` scale.
+
+```{r rmspe}
+# RMSPE helper
+rmspe <- function(y, yhat) sqrt(mean((y - yhat)^2))
+
+models <- c("lmsrp ~ lmpg", paste0("poly(mpg, ", 1:10, ")"))
+RMSPE  <- numeric(11)
+names(RMSPE) <- models
+
+# Model 1: linear regression of lmsrp on lmpg
+fit1 <- lm(lmsrp ~ lmpg, data = train)
+RMSPE[1] <- rmspe(test$lmsrp, predict(fit1, newdata = test))
+
+# Models 2-11: polynomial regressions of degree 1..10 in mpg (raw powers)
+for (d in 1:10) {
+  fit <- lm(lmsrp ~ poly(mpg, d, raw = TRUE), data = train)
+  RMSPE[d + 1] <- rmspe(test$lmsrp, predict(fit, newdata = test))
+}
+
+round(RMSPE, 4)
+```
+
+```{r best}
+# the model with the smallest out-of-sample RMSPE
+which.min(RMSPE)
+round(RMSPE[which.min(RMSPE)], 4)
+```
+
+```{r plot, fig.height=4}
+deg <- 1:10
+plot(deg, RMSPE[2:11], type = "b", pch = 19,
+     xlab = "Polynomial degree in mpg", ylab = "Out-of-sample RMSPE",
+     main = "Q5: out-of-sample RMSPE by model")
+abline(h = RMSPE[1], lty = 2, col = "purple")   # lmsrp ~ lmpg model
+legend("topleft", bty = "n", lty = c(1, 2), pch = c(19, NA),
+       col = c("black", "purple"),
+       legend = c("poly(mpg, degree)", "lmsrp ~ lmpg"))
+```
+
+**Answer.** The **degree-6 polynomial in `mpg`** has the smallest out-of-sample RMSPE
+($\approx 0.375$), so it is estimated to have the smallest expected prediction error for
+future observations.
+
+**Two caveats.** (1) *Overfitting:* beyond degree 7 the test RMSPE rises sharply — the
+high-order polynomials fit the training data well but generalize poorly. (2) *Numerical
+stability:* the degree 8–10 fits use raw powers of `mpg` (range 17–73), so the design
+matrix is severely ill-conditioned; R may print "coefficients not defined because of
+singularities" and the RMSPE for those degrees is not reliably reproducible. The
+degrees 1–7 values are stable. Among the closely-competing low-order models, the simple
+log–log model `lmsrp ~ lmpg` (RMSPE 0.434) is a reasonable parsimonious alternative.

@@ -1,0 +1,96 @@
+========================================
+STATS 413 LAB 4 - TEST OUTPUT
+Date: 2026-06-06 18:39:25 
+Independent re-computation of every value, compared to the
+answers written in stats413_lab04_report.Rmd / .pdf.
+========================================
+
+=== DEMO 1: vif(lm_salary3) ===
+  expend    ratio    total 
+1.353636 1.165311 1.175052 
+Demo1 VIF expend/ratio/total all < 5                    PASS
+Demo1 VIF values                                        PASS
+
+=== TUTORIAL LRT: nested? (conceptual) ===
+lm_salary3 predictors: expend, ratio, total
+lm_salary2 predictors: expend, ratio, takers, verbal, math
+'total' is NOT among lm_salary2 predictors -> NOT nested -> LRT NOT appropriate.
+RESULT: matches written answer (not appropriate).  PASS
+
+=== DEMO 2: 5-fold CV R=10 on lm_salary2 (seed 1234) ===
+cv5_salary2 RMSPE: 2.332228 
+Demo2 cv5_salary2 RMSPE                                 PASS
+
+=== EXERCISE 1: mtcars overparam + multicollinearity ===
+Number of NA/aliased coefficients: 0 (0 => no overparameterization)
+Ex1 no overparameterization (0 NA coefs)                PASS
+    cyl    disp      hp    drat      wt    qsec 
+ 9.9590 10.5506  5.3578  2.9665  7.1817  4.0397 
+Ex1 VIF values                                          PASS
+Ex1 #predictors with VIF>5 == 4                         PASS
+
+=== EXERCISE 2: Jurors adjusted R^2 ===
+adjR2 jurors1: 0.1755  jurors2: 0.7073 
+Ex2 adj R^2 (0.1755, 0.7073)                            PASS
+Ex2 jurors2 preferred (a2>a1)                           PASS
+
+=== EXERCISE 3: Jurors AIC ===
+           df      AIC
+lm_jurors2  4 350.4397
+lm_jurors3  5 352.2766
+Ex3 AIC (350.44, 352.28)                                PASS
+Ex3 jurors2 preferred (lower AIC)                       PASS
+
+=== EXERCISE 4: Kids198 LRT ===
+LRT p-value: 4.751653e-08 
+Ex4 LRT p-value ~ 4.75e-08                              PASS
+Ex4 interaction model preferred (p<0.05)                PASS
+
+=== EXERCISE 5: Kids198 outliers (lm_kids2) ===
+max Cook's distance: 0.04821 
+# Cook's d > 0.5: 0 ; > 1: 0 
+Ex5 max Cook's d well below 0.5                         PASS
+Ex5 no problematic outliers (none > 1)                  PASS
+
+=== EXERCISE 6: diamonds 5-fold CV R=100 (single seed at top) ===
+RMSPE: 2953.718 2160.717 2185.942 2225.449 
+Ex6 5-fold RMSPE (2953.7,2160.7,2185.9,2225.4)          PASS
+Ex6 lm_diamonds2 preferred (lowest)                     PASS
+
+=== EXERCISE 7: diamonds LOOCV ===
+RMSPE: 2939.45 2156.306 2175.436 2211.969 
+Ex7 LOOCV RMSPE (2939.5,2156.3,2175.4,2212.0)           PASS
+Ex7 lm_diamonds2 preferred (lowest)                     PASS
+
+========================================
+ALL VALUES RE-COMPUTED AND MATCH THE REPORT
+========================================
+
+========================================
+RENDER / KNIT TESTS
+========================================
+Environment: R 4.6.0, pandoc 3.9.0.2, TinyTeX (pdflatex), packages car + cvTools + ggplot2.
+
+Knit #1 : rmarkdown::render(output_format = "pdf_document")
+          -> all 32 code chunks executed with ZERO errors
+          -> stats413_lab04_report.pdf produced (17 pages)
+Knit #2 : re-rendered to confirm reproducibility
+          -> identical output; every key value matched knit #1 (see below); 17 pages
+          (set.seed(1234) makes the cross-validation results deterministic)
+
+Reproducibility spot-check (count of each value in knit #1 vs knit #2 PDF text):
+  1.353636 (Demo1 VIF)        : SAME
+  2.332228 (Demo2 CV)         : SAME
+  9.958978 (Ex1 VIF cyl)      : SAME
+  0.7073   (Ex2 adj R^2)      : SAME
+  350.4397 (Ex3 AIC)          : SAME
+  4.752e-08(Ex4 LRT p-value)  : SAME
+  2160.717 (Ex6 5-fold model2): SAME
+  2156.306 (Ex7 LOOCV model2) : SAME
+
+Cross-check: every numeric value printed in the knitted PDF was confirmed to
+match the numbers stated in the written answers (verified by extracting the PDF
+text with pdftools::pdf_text). No Chinese characters appear anywhere in the PDF.
+
+RESULT: ALL TESTS PASSED.
+========================================

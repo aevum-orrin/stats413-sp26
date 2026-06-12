@@ -1,0 +1,436 @@
+---
+title: "Stats 413: Lab 4"
+author: "Instructional Team"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    theme: lumen
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Learning Objectives
+
+### Statistical Learning Objectives
+1. Learn how to check for overparameterization and multicollinearity
+1. Apply various model comparison techniques
+1. Analyze data for outliers
+1. Learn how to run cross validation
+
+### R Learning Objectives
+1. Check for overparameterization and multicollinearity
+1. Run Likelihood Ratio Tests
+1. Calculate AIC
+1. Calculate Cook's Distance
+1. Run k-fold Cross Validation
+1. Run LOOCV
+
+### Functions Covered
+1. `vif()`
+1. `cor()`
+1. `anova()`
+1. `AIC()`
+1. `logLik()`
+1. `cooks.distance()`
+1. `hatvalues()`
+1. `cvFit()`
+
+### Packages Used
+1. `car`
+1. `cvTools`
+1. `ggplot2`
+
+
+***
+
+
+## Lab Tutorial
+
+### Load (and Install) Packages
+
+For this lab, we will be using a few external packages that need to be installed to your local machine.
+
+**In your Console** (below this R Markdown document), run the following code:
+
+> install.packages("car")
+> install.packages("cvTools")
+
+After the package has finished installing, run the following code chunk:
+
+```{r load_packages, warning = FALSE, message = FALSE}
+library(car)
+library(cvTools)
+library(ggplot2)
+```
+
+Please let us know if you get any errors during the installation process. 
+
+
+
+### Overparameterization
+
+For this lab tutorial, we will use the `sat` data set. More information on this data set can be found at the link below:
+
+- [sat](https://www.rdocumentation.org/packages/faraway/versions/1.0.8/topics/sat)
+
+Use the following code chunks to read in and preview the data set.
+
+```{r read_sat}
+sat <- read.csv("sat.csv", row.names = 1)
+```
+
+```{r preview_sat}
+head(sat)
+```
+
+
+First, we will create a model that predicts `salary` using all of the other variables in the data set. If you use a `.` in the model code, R will use all of the remaining variables as predictors.
+
+```{r overparameterization_example}
+lm_salary1 <- lm(salary ~ ., data = sat)
+
+summary(lm_salary1)
+```
+
+This is an example of an overparameterized model. In the above example, `total` is an exact sum of `verbal` and `math`. To fix this, we should remove one of the offending variables and rerun the model
+
+```{r updated_model_overparameterization}
+lm_salary2 <- lm(salary ~ expend + ratio + takers + verbal + math, data = sat)
+
+summary(lm_salary2)
+```
+
+Everything (all estimates, test statistics, summary measures, etc.) should look the same between the two models - but we have removed the NAs and no longer receive the warning about singularity. 
+
+
+
+### Multicollinearity
+
+Multicollinearity occurs when one predictor has a strong relationship with another predictor or a linear combination of other predictors. We can check for multicollinearity by using the `vif()` function from the `car` package.
+
+```{r vif_example}
+vif(lm_salary2)
+```
+
+In our lecture notes, we stated that a VIF above 5 is evidence of multicollinearity. If two predictors have high VIFs, then it most likely means they are highly correlated with each other.
+
+Let's see if there are any strong relationships between any pair of predictors by computing the pairwise correlations for the predictors.
+
+```{r correlation_example}
+cor(sat[, c(1,2,4,5,6)])
+```
+
+The above code selects the 1st, 2nd, 4th, 5th, and 6th variables from the `sat` data set. We observe very strong relationships between `takers` and `verbal`, `takers` and `math`, and `math` and `verbal`. 
+
+We could drop some of these predictors, try to combine these predictors, or leave the model as is (and ignore the results of the individual predictors). 
+
+Let's try swapping out `math` and `verbal` for `total` - and removing `takers`.
+
+```{r updated_model_multicollinearity}
+lm_salary3 <- lm(salary ~ expend + ratio + total, data = sat)
+
+summary(lm_salary3)
+```
+
+Let's check to see if any of the predictors in the updated model exhibit multicollinearity.
+
+**Demo #1**: Calculate the variance inflation factors for the updated model. 
+
+```{r demo1, error = T}
+# Replace this text with your code
+
+```
+
+With low variance inflation factors, we can feel more confident about the individual estimates and test results. 
+
+
+
+### Model Comparison
+
+We have discussed the adjusted R-squared, Likelihood Ratio Tests, and AIC for methods of model comparison.
+
+#### Adjusted R-Squared
+
+The adjusted R-squared can be found in the `summary()` output - so there isn't any additional code to learn for this measure.
+
+
+#### Likelihood Ratio Test
+
+To run a Likelihood Ratio Test, we use the `anova()` function and specify `LRT` as the `test`. The model with fewer predictors should go first.
+
+```{r LRT_example}
+anova(lm_salary3, lm_salary2, test = "LRT")
+```
+
+**Question:** Is it appropriate to run this Likelihood Ratio Test? Explain why or why not.
+
+*Answer:* Replace this text with your answer. 
+  
+
+#### AIC
+
+Finally, we can use the `AIC()` function to compute the Akaike information criterion. Remember, we prefer models with lower AIC values.
+
+```{r AIC_example}
+AIC(lm_salary3, lm_salary2)
+```
+
+Between the adjusted R-squared values and the AIC values, these two models are very similar. In this case, the third model (using `expend`, `ratio`, and `total`) is preferable because it does not exhibit issues with multicollinearity. 
+
+We could also compute the AIC value with the help of the `logLik()` function. Remember, the formula for AIC is: $AIC=-2\ell+2k$. Where $\ell$ represents the log-likelihood and $k$ represents the number of parameters in the model (p+1+1).
+
+```{r AIC_calculation_example}
+-2*logLik(lm_salary3) + 2*(3+1+1)
+```
+
+That's all for model comparison!
+
+
+
+### Outliers
+
+Two measures that are important for defining outliers are leverage and influence. We can access the leverages by using `hatvalues()`. 
+
+```{r leverage_example}
+hatvalues(lm_salary3)
+```
+
+And we can access the Cook's distances by using `cooks.distance()`. 
+
+```{r cooksdistance_example}
+cooks.distance(lm_salary3)
+```
+
+Staring at these lists of numbers isn't particularly helpful (especially with larger and larger sample sizes). Instead, we can visualize this information. 
+
+In lecture, we plotted leverage against Cook's distance. We can do that using the following code. 
+
+```{r plot_of_leverage_vs_cooks_distance_example}
+ggplot(mapping = aes(x = cooks.distance(lm_salary3), 
+                     y = hatvalues(lm_salary3))) + 
+         
+         geom_text(aes(label = row.names(sat))) +
+  
+         labs(x = "Cook's Distance",
+              y = "Leverage") +
+         
+         theme_bw()
+```
+
+A couple of notes about the code...
+
+- Because the leverages and Cook's distances do not live within the `sat` data set, we use the `mapping` feature of `ggplot()` and supply the vectors to `x` and `y`
+- Instead of `geom_point()`, we can use `geom_text()` and use the row names as the labels of the points
+
+We find that none of the observations have large values for Cook's distance - so we should not be concerned of any "problematic" outliers. 
+
+
+
+### Cross Validation
+
+We can use cross validation to ensure that our model is not overfit. We can also use cross validation as a method of model comparison. To perform cross validation, we will use the `cvTools` package that you installed and loaded at the beginning of this lab. 
+
+Within this package is a function called `cvFit`. This function has several arguments that we need to specify:
+
+- object: the linear model we wish to test
+- data: the data set
+- y: the response variable
+- cost: cost function - we will use RMSPE (root mean squared prediction error) as discussed in lecture
+- K: number of folds (or groups)
+- R: number of replications
+
+Let's compare the two models we have created with the `sat` data set, `lm_salary2` and `lm_salary3`.  
+
+Let's start with the smaller model and run 5-fold cross validation with 10 replications. Note: because these results will change from run-to-run, we will use `set.seed(1234)` in order to remove the randomness of these trials (and to ensure we all get the same answer). 
+
+```{r cv_5fold_example}
+set.seed(1234)
+
+cv5_salary3 <- cvFit(lm_salary3, 
+                     data = sat,
+                     y = sat$salary, 
+                     cost = rmspe, 
+                     K = 5, 
+                     R = 10)
+cv5_salary3
+```
+
+The average RMSPE value is 2.256. If you want to see the individual RMSPE values for each replication, we can use `$reps` to access them. 
+
+```{r cv_5fold_replications_example}
+cv5_salary3$reps
+```
+
+**Demo #2**: Run 5-fold cross validation with 10 replications on the `lm_salary2` model. 
+
+```{r demo2, error = T}
+set.seed(1234)
+
+# Replace this text with your code
+
+```
+
+Think about which model would be preferred when comparing the average RMSPE values.
+
+
+We can also run Leave-One-Out Cross-Validation (LOOCV) by setting the number of folds to the number of rows in the data set.
+
+```{r LOOCV}
+loocv_salary3 <- cvFit(lm_salary3, 
+                       data = sat,
+                       y = sat$salary, 
+                       cost = rmspe, 
+                       K = nrow(sat))
+loocv_salary3
+```
+
+And that's all we have for today's lab tutorial. Now is a great time to ask questions if you have any!
+
+
+***
+
+
+## Lab Assignment
+
+Complete the following exercises. Some of the questions will require you to write code, some of them will require you to write code and report an answer, and some of them will require you to simply report an answer. If you run into any issues or errors, please pop into office hours or post to Piazza for help. Be sure to include screenshots of your errors so we can help diagnose the problem.
+
+For Exercise, you will be using the `mtcars` data set. More information on the data set can be found using the link below:
+
+- [mtcars](https://www.rdocumentation.org/packages/datasets/versions/3.6.2/topics/mtcars)
+
+```{r read_mtcars}
+data(mtcars)
+```
+
+> **1.** Create and store a model that predicts `mpg` using `cyl`, `disp`, `hp`, `drat`, `wt`, and `qsec`. Explore the model using functions from the lab tutorial and determine if there is any evidence of overparameterization or multicollinearity. For each topic, state whether or not there is evidence and briefly explain why or why not from the code you generate.
+
+```{r exercise1}
+# Replace this text with your code
+
+```
+
+**Overparameterization:** Replace this text with your comments on overparameterization.
+
+**Multicollinearity:** Replace this text with your comments on multicollinearity. 
+
+
+
+For Exercises 2 and 3, you will be using the `Jurors` data set (that we used in the lecture on categorical predictors). More information on the data set can be found using the link below:
+
+- [Jurors](https://rdrr.io/cran/Stat2Data/man/Jurors.html)
+
+```{r read_jurors}
+load("Jurors.rda")
+```
+
+> **2.** Create and store two models that predict `PctReport`. The first model (`lm_jurors1`) will use `Period` as the only predictor. The second model (`lm_jurors2`) will use `Period` and `Year` as the predictors (note: do not include an interaction between these predictors). Use the `summary()` function and compare the adjusted R-squared values. Identify which model is preferred via this comparison method. 
+
+```{r exercise2}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with which model is preferred using adjusted R-squared. 
+
+
+
+> **3.** Create and store a third model that predicts `PctReport`. This model (`lm_jurors3`) will use `Period` and `Year` as the predictors. Include an interaction between these predictors. Compute the AIC values of the preferred model from Exercise 2 and this new model (`lm_jurors3`). Identify which model is preferred via this comparison method.  
+
+```{r exercise3}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with which model is preferred using AIC. 
+
+
+
+For Exercises 4 and 5, you will be using the `Kids198` data set (that we used in the lecture on interactions). More information on the data set can be found using the link below:
+
+- [Kids198](https://rdrr.io/rforge/Stat2Data/man/Kids198.html)
+
+```{r read_kids198}
+load("Kids198.rda")
+```
+
+> **4.** Create and store two models that predict `Weight`. The first model (`lm_kids1`) will use `Age` as the only predictor. The second model (`lm_kids2`) will use `Age` and `Sex` as the predictors. Include an interaction between these predictors. Run a Likelihood Ratio Test to determine if the model with an interaction significantly outperforms the model without. 
+
+```{r exercise4}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with which model is preferred using an LRT. 
+
+
+
+> **5.** Using the preferred model from Exercise 4, create a plot of Leverage vs Cook's Distance. Would any of the observations be considered "problematic"? Briefly explain why or why not. 
+
+```{r exercise5}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with your comment on problematic outliers. 
+
+
+
+For Exercises 6 and 7, you will be using the `diamonds` data set (that we used in the previous lab). More information on the data set can be found using the link below:
+
+- [diamonds](https://rdrr.io/rforge/Stat2Data/man/Diamonds.html)
+
+```{r read_diamonds}
+diamonds <- read.csv("diamonds.csv")
+``` 
+
+> **6.** Use 5-fold cross-validation to determine which of the models below is preferred. Use 100 replications and be sure to leave `set.seed(1234)` at the top of the code chunk. 
+
+```{r diamond_models}
+lm_diamonds1 <- lm(Price ~ Carat, data = diamonds)
+lm_diamonds2 <- lm(Price ~ Carat + I(Carat^2), data = diamonds)
+lm_diamonds3 <- lm(Price ~ Carat + I(Carat^2) + I(Carat^3), data = diamonds)
+lm_diamonds4 <- lm(Price ~ Carat + I(Carat^2) + I(Carat^3) + I(Carat^4), data = diamonds)
+```
+
+```{r question6, error = T}
+set.seed(1234)
+
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with which model is preferred using 5-fold CV. 
+
+
+
+> **7.** Use LOOCV to determine which of the four diamond models is preferred.  
+
+```{r question7, error = T}
+# Replace this text with your code
+
+```
+
+**Answer:** Replace this text with which model is preferred using LOOCV.
+
+
+
+> **8.** How have the lab assignments been going so far? Any comments or concerns? I'm always looking to improve the course content and any feedback is greatly appreciated!  
+
+**Answer:** Replace this text with your answer. 
+
+
+
+***
+
+
+## Wrap-Up and Submission
+1. Update the `author` field at the top of this document 
+2. Click **Knit** one last time 
+3. Locate your `stats413_lab04_report.pdf` file and upload it to Gradescope. 
+4. Only one more lab to go!
+

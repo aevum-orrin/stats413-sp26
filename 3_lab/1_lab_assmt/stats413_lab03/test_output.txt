@@ -1,0 +1,89 @@
+========================================
+STATS 413 LAB 3 - TEST OUTPUT
+Date: 2026-05-23 23:42:23.273613 
+========================================
+
+=== DEMO 1: Relevel island to Dream ===
+Levels: Dream, Biscoe, Torgersen 
+PASS: Dream is first level
+
+=== DEMO 3: Quadratic fit for stopping ===
+Coefficients:
+(Intercept)       speed  I(speed^2) 
+ 1.58036341  0.41606845  0.06555584 
+I(speed^2) p-value: 4.834919e-06 
+PASS: Quadratic term significant
+
+=== DEMO 5: Log-log weights model ===
+Coefficients:
+(Intercept)   log(body) 
+  2.1347883   0.7516861 
+R-squared: 0.9207841 
+PASS
+
+=== EXERCISE 1: Species levels ===
+Species levels: Bream, Perch, Pike 
+Reference category: Bream (alphabetical default)
+
+=== EXERCISE 2: Interaction model ===
+Coefficients:
+                    Estimate Std. Error   t value Pr(>|t|)
+(Intercept)         -2.08664    0.84661  -2.46471  0.01538
+speciesPerch         1.14296    0.87828   1.30137  0.19606
+speciesPike          2.20032    1.06757   2.06105  0.04184
+length               0.45027    0.02195  20.51502  0.00000
+speciesPerch:length -0.15250    0.02320  -6.57214  0.00000
+speciesPike:length  -0.29427    0.02555 -11.51630  0.00000
+
+Estimated slopes:
+  Bream: 0.45027 
+  Perch: 0.29777 
+  Pike: 0.156 
+PASS
+
+=== EXERCISE 3: Perch weight vs length ===
+Number of Perch observations: 56 
+PASS: Non-linear pattern expected
+
+=== EXERCISE 4: Quadratic fit for perch ===
+Coefficients:
+             Estimate Std. Error  t value Pr(>|t|)
+(Intercept) 128.34533   78.77870  1.62919  0.10920
+length      -21.02388    5.41770 -3.88059  0.00029
+I(length^2)   0.90862    0.08689 10.45757  0.00000
+
+Test statistic for I(length^2): 10.458 
+p-value for I(length^2): 1.719423e-14 
+PASS: Strong evidence for quadratic fit
+
+=== EXERCISE 7: Log model for life expectancy ===
+Coefficients:
+            Estimate Std. Error  t value Pr(>|t|)
+(Intercept) 50.54262    2.25382 22.42530        0
+log(ppgdp)   2.91965    0.25884 11.27955        0
+
+beta1 = 2.9197 
+beta1 * log(1.10) = 0.2783 
+For 10% increase in ppgdp, estimated increase = 0.2783 years
+PASS
+
+=== CHALLENGE: emtrends ===
+Estimated trends:
+ species length.trend      SE  df lower.CL upper.CL
+ Bream          0.450 0.02190 102    0.407    0.494
+ Perch          0.298 0.00753 102    0.283    0.313
+ Pike           0.156 0.01310 102    0.130    0.182
+
+Confidence level used: 0.95 
+
+Pairwise comparisons:
+ contrast      estimate     SE  df t.ratio p.value
+ Bream - Perch    0.152 0.0232 102   6.572 <0.0001
+ Bream - Pike     0.294 0.0256 102  11.516 <0.0001
+ Perch - Pike     0.142 0.0151 102   9.391 <0.0001
+
+PASS
+
+========================================
+ALL TESTS PASSED SUCCESSFULLY
+========================================

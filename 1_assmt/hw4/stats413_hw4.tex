@@ -1,0 +1,337 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!10},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+\title{Stats 413: Homework 04}
+\author{Tianlang Chen}
+\date{}
+
+\begin{document}
+\maketitle
+
+%% ============================================================
+%% QUESTION 1
+%% ============================================================
+\section*{Question 1}
+
+LOOCV is exhaustive because it fits every model that leaves out a single
+observation: there are $\binom{n}{1}=n$ such models. The analogous \emph{exhaustive}
+version of $k$-fold CV would leave out every possible \emph{chunk} of size $n/k$, and
+the number of distinct chunks of size $n/k$ that can be drawn from $n$ observations is
+$\binom{n}{\,n/k\,}$.
+
+\begin{center}
+\begin{tabular}{ll}
+\underline{\hspace{1.5em}} & $k$ choose $n$\\
+\underline{\hspace{1.5em}} & $n$ choose $k$\\
+$\boxed{\checkmark}$ & $\boldsymbol{n}$ \textbf{choose} $\boldsymbol{n/k}$\\
+\underline{\hspace{1.5em}} & $n$ choose $n-k$\\
+\end{tabular}
+\end{center}
+
+\noindent
+\textbf{Reasoning.} Leaving out one observation is the case ``chunk size $=1$,'' giving
+$\binom{n}{1}=n$ models (LOOCV). Replacing the chunk size $1$ by $n/k$ gives
+$\binom{n}{\,n/k\,}$ models to cover every possible excluded chunk exhaustively.
+(A single ordinary run of $k$-fold CV fits only $k$ models, but it uses just \emph{one}
+random partition rather than all possible chunks.)
+
+%% ============================================================
+%% QUESTION 2
+%% ============================================================
+\section*{Question 2}
+
+Each method optimizes the adjusted $R^2$ ($R^2_{adj}$, ``larger is better''). The
+relevant table values are reproduced as needed below.
+
+\subsection*{2.1 All Possible Subsets}
+Consider all $2^4=16$ models and take the largest $R^2_{adj}$. The maximum in the table
+is $0.73$, for $\{X_1, X_4\}$.
+\[
+\boxed{\{X_1,\,X_4\}\quad (R^2_{adj}=0.73)}
+\]
+
+\subsection*{2.2 Forward Selection}
+Start from the null model and add the single best predictor at each step; stop when no
+addition improves $R^2_{adj}$.
+\[
+\varnothing \;\to\; X_2\,(0.22)\;\to\;\{X_2,X_3\}\,(0.55)\;\to\;\{X_1,X_2,X_3\}\,(0.59).
+\]
+Adding $X_4$ gives the full model ($0.45<0.59$), so we stop.
+\[
+\boxed{\{X_1,\,X_2,\,X_3\}\quad (R^2_{adj}=0.59)}
+\]
+
+\subsection*{2.3 Backward Elimination}
+Start from the full model and remove the single best predictor at each step; stop when
+no removal improves $R^2_{adj}$.
+\[
+\{X_1,X_2,X_3,X_4\}\,(0.45)\;\xrightarrow{\text{drop }X_2}\;\{X_1,X_3,X_4\}\,(0.66)
+\;\xrightarrow{\text{drop }X_3}\;\{X_1,X_4\}\,(0.73).
+\]
+Removing either remaining predictor lowers $R^2_{adj}$, so we stop.
+\[
+\boxed{\{X_1,\,X_4\}\quad (R^2_{adj}=0.73)}
+\]
+
+\subsection*{2.4 Stepwise (starting at the Null Model)}
+Bi-directional: at each step take the best single add-or-remove move that improves
+$R^2_{adj}$.
+\[
+\varnothing\to X_2(0.22)\to\{X_2,X_3\}(0.55)\to\{X_1,X_2,X_3\}(0.59)
+\;\xrightarrow{\text{drop }X_2}\;\{X_1,X_3\}(0.69).
+\]
+No further add/remove improves on $0.69$, so we stop. (The backward step that drops
+$X_2$ is what distinguishes this from pure forward selection.)
+\[
+\boxed{\{X_1,\,X_3\}\quad (R^2_{adj}=0.69)}
+\]
+
+\subsection*{2.5 Stepwise (starting at the Full Model)}
+\[
+\{X_1,X_2,X_3,X_4\}(0.45)\xrightarrow{\text{drop }X_2}\{X_1,X_3,X_4\}(0.66)
+\xrightarrow{\text{drop }X_3}\{X_1,X_4\}(0.73).
+\]
+No further move improves on $0.73$, so we stop.
+\[
+\boxed{\{X_1,\,X_4\}\quad (R^2_{adj}=0.73)}
+\]
+
+\noindent
+(Note how the methods disagree: forward selection gets trapped at $0.59$ because it
+commits to $X_2$ early, stepwise-from-null recovers to $0.69$, while all-subsets,
+backward, and stepwise-from-full all reach the global optimum $\{X_1,X_4\}$ at $0.73$.)
+
+%% ============================================================
+%% QUESTION 3
+%% ============================================================
+\section*{Question 3}
+
+\textbf{Claim.} The ridge estimator $\hat\beta_{ridge}$ is a biased estimator of $\beta$.
+
+\medskip
+\noindent\textbf{Set-up.} Write the linear model in matrix form,
+\[
+Y = X\beta + \varepsilon, \qquad E(\varepsilon \mid X) = 0
+\quad\Longrightarrow\quad E(Y \mid X) = X\beta .
+\]
+The ridge estimator is
+\[
+\hat\beta_{ridge} = \left(X^\top X + \lambda I\right)^{-1} X^\top Y, \qquad \lambda > 0,
+\]
+which is the OLS estimator $\hat\beta_{OLS}=(X^\top X)^{-1}X^\top Y$ with a ``ridge''
+$\lambda I$ added along the diagonal of $X^\top X$.
+
+\medskip
+\noindent\textbf{Take the expectation} (conditional on $X$, which is treated as fixed;
+$\lambda$ and $I$ are constants):
+\begin{align*}
+E\!\left(\hat\beta_{ridge}\mid X\right)
+&= \left(X^\top X + \lambda I\right)^{-1} X^\top\, E(Y\mid X)
+= \left(X^\top X + \lambda I\right)^{-1} X^\top X\,\beta .
+\end{align*}
+
+\noindent To see this is not $\beta$, write $X^\top X = (X^\top X + \lambda I) - \lambda I$:
+\begin{align*}
+E\!\left(\hat\beta_{ridge}\mid X\right)
+&= \left(X^\top X + \lambda I\right)^{-1}\!\big[(X^\top X + \lambda I) - \lambda I\big]\,\beta\\
+&= \Big[I - \lambda\left(X^\top X + \lambda I\right)^{-1}\Big]\beta
+= \beta - \lambda\left(X^\top X + \lambda I\right)^{-1}\beta .
+\end{align*}
+
+\noindent\textbf{Conclusion.} The bias is
+\[
+\boxed{\;\text{Bias}\!\left(\hat\beta_{ridge}\right)
+= E\!\left(\hat\beta_{ridge}\mid X\right) - \beta
+= -\,\lambda\left(X^\top X + \lambda I\right)^{-1}\beta \;\neq\; 0 \quad (\lambda>0).\;}
+\]
+Since the bias is nonzero whenever $\lambda>0$ (and $\beta\neq 0$), $\hat\beta_{ridge}$
+is a biased estimator of $\beta$. $\blacksquare$
+
+\medskip
+\noindent
+For contrast, the same computation for OLS gives
+$E(\hat\beta_{OLS}\mid X)=(X^\top X)^{-1}X^\top X\beta=\beta$, i.e.\ OLS is unbiased; the
+extra term $\lambda I$ is exactly what destroys the cancellation and introduces the
+bias (the price ridge pays for reduced variance). As $\lambda\to 0$ the bias vanishes
+and $\hat\beta_{ridge}\to\hat\beta_{OLS}$.
+
+%% ============================================================
+%% QUESTION 4
+%% ============================================================
+\section*{Question 4}
+
+Throughout, write $S=\sum_{i=1}^n w_i$ and use the defining relations of the weighted
+means,
+\[
+\bar x_w=\frac{\sum_{i=1}^n w_i x_i}{S}\;\Longrightarrow\;\sum_{i=1}^n w_i x_i=\bar x_w S,
+\qquad
+\bar y_w=\frac{\sum_{i=1}^n w_i y_i}{S}\;\Longrightarrow\;\sum_{i=1}^n w_i y_i=\bar y_w S.
+\]
+
+\subsection*{Identity 1}
+\begin{align*}
+\sum_{i=1}^n w_i (x_i-\bar x_w)(y_i-\bar y_w)
+&= \sum_{i=1}^n w_i\big(x_i y_i - x_i \bar y_w - \bar x_w y_i + \bar x_w \bar y_w\big)\\
+&= \sum_{i=1}^n w_i x_i y_i \;-\; \bar y_w\sum_{i=1}^n w_i x_i \;-\; \bar x_w\sum_{i=1}^n w_i y_i \;+\; \bar x_w \bar y_w\sum_{i=1}^n w_i\\
+&= \sum_{i=1}^n w_i x_i y_i \;-\; \bar y_w(\bar x_w S) \;-\; \bar x_w(\bar y_w S) \;+\; \bar x_w \bar y_w S\\
+&= \sum_{i=1}^n w_i x_i y_i \;-\; \bar x_w \bar y_w S \;-\; \bar x_w \bar y_w S \;+\; \bar x_w \bar y_w S\\
+&= \boxed{\;\sum_{i=1}^n w_i x_i y_i \;-\; \bar y_w\,\bar x_w\sum_{i=1}^n w_i\;}
+\end{align*}
+
+\subsection*{Identity 2}
+\begin{align*}
+\sum_{i=1}^n w_i (x_i-\bar x_w)^2
+&= \sum_{i=1}^n w_i\big(x_i^2 - 2\bar x_w x_i + \bar x_w^2\big)\\
+&= \sum_{i=1}^n w_i x_i^2 \;-\; 2\bar x_w\sum_{i=1}^n w_i x_i \;+\; \bar x_w^2\sum_{i=1}^n w_i\\
+&= \sum_{i=1}^n w_i x_i^2 \;-\; 2\bar x_w(\bar x_w S) \;+\; \bar x_w^2 S\\
+&= \sum_{i=1}^n w_i x_i^2 \;-\; 2\bar x_w^2 S \;+\; \bar x_w^2 S\\
+&= \boxed{\;\sum_{i=1}^n w_i x_i^2 \;-\; \bar x_w^{\,2}\sum_{i=1}^n w_i\;}
+\end{align*}
+Both equalities hold. $\blacksquare$ (Setting all $w_i=1$, so $S=n$ and $\bar x_w=\bar x$,
+recovers the familiar OLS identities $\sum(x_i-\bar x)(y_i-\bar y)=\sum x_iy_i-n\bar x\bar y$
+and $\sum(x_i-\bar x)^2=\sum x_i^2-n\bar x^2$.)
+
+%% ============================================================
+%% QUESTION 5
+%% ============================================================
+\section*{Question 5 — Cross-validating a model for hybrid cars}
+
+After the setup code, \texttt{dat} holds \texttt{lmsrp}$=\log(\text{msrp})$,
+\texttt{lmpg}$=\log(\text{mpg})$, and \texttt{mpg}; \texttt{trainind} is the supplied
+logical (107 \texttt{TRUE} = training, 46 \texttt{FALSE} = test).
+
+\subsection*{5.1 Define the training and test sets}
+\begin{lstlisting}
+hybrid <- read.csv("hybrid_car.csv")
+dat <- data.frame(lmsrp = log(hybrid$msrp), lmpg = log(hybrid$mpg), mpg = hybrid$mpg)
+trainind <- read.csv("train_hybrid_car.csv")$train
+
+train <- dat[trainind, ]    # logical is TRUE  -> training set (107 cars)
+test  <- dat[!trainind, ]   # logical is FALSE -> test set     (46 cars)
+\end{lstlisting}
+
+\subsection*{5.2 Eleven models; out-of-sample RMSPE}
+Each model is fit on \texttt{train}; predictions are made for \texttt{test}; the
+out-of-sample RMSPE is $\sqrt{\frac{1}{N_{test}}\sum_{i\in test}(y_i-\hat y_i)^2}$ on the
+\texttt{lmsrp} scale.
+\begin{lstlisting}
+rmspe <- function(y, yhat) sqrt(mean((y - yhat)^2))
+
+models <- c("lmsrp ~ lmpg", paste0("poly(mpg, ", 1:10, ", raw = TRUE)"))
+RMSPE  <- numeric(11); names(RMSPE) <- models
+
+# Model 1: linear regression of lmsrp on lmpg
+fit <- lm(lmsrp ~ lmpg, data = train)
+RMSPE[1] <- rmspe(test$lmsrp, predict(fit, newdata = test))
+
+# Models 2-11: polynomials of degree 1..10 in mpg (raw powers)
+for (d in 1:10) {
+  fit <- lm(lmsrp ~ poly(mpg, d, raw = TRUE), data = train)
+  RMSPE[d + 1] <- rmspe(test$lmsrp, predict(fit, newdata = test))
+}
+round(RMSPE, 4)
+\end{lstlisting}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lc}
+\toprule
+Model & Out-of-sample RMSPE\\
+\midrule
+\texttt{lmsrp \textasciitilde{} lmpg} & 0.434\\
+\texttt{poly(mpg, 1)} & 0.449\\
+\texttt{poly(mpg, 2)} & 0.416\\
+\texttt{poly(mpg, 3)} & 0.417\\
+\texttt{poly(mpg, 4)} & 0.413\\
+\texttt{poly(mpg, 5)} & 0.403\\
+\texttt{poly(mpg, 6)} & \textbf{0.375} $\;\leftarrow$ smallest\\
+\texttt{poly(mpg, 7)} & 0.387\\
+\texttt{poly(mpg, 8)} & $\approx 0.54$ (unstable, overfit)\\
+\texttt{poly(mpg, 9)} & $\approx 1.16$ (unstable, overfit)\\
+\texttt{poly(mpg, 10)} & $\approx 2.14$ (unstable, overfit)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\textwidth]{q5_rmspe.png}
+\caption{Out-of-sample RMSPE by model. RMSPE decreases to a minimum at degree 6, then
+rises sharply (overfitting); the dashed line is the log--log model.}
+\end{figure}
+
+\noindent\textbf{Which model has the smallest expected prediction error?}
+The polynomial of \textbf{degree 6 in \texttt{mpg}} has the smallest out-of-sample RMSPE
+($\approx 0.375$), so it is estimated to have the smallest expected prediction error for
+future observations.
+\[
+\boxed{\text{\texttt{lmsrp} } \sim\text{ degree-6 polynomial in \texttt{mpg}};\quad \text{RMSPE}\approx 0.375.}
+\]
+
+\noindent\textbf{Two important caveats.}
+\begin{enumerate}[noitemsep]
+  \item \textbf{Overfitting.} Beyond degree~7 the test-set RMSPE rises rapidly: the
+  high-order polynomials fit the training sample very well but generalize poorly.
+  \item \textbf{Numerical stability.} The degree~8--10 fits use raw powers of
+  \texttt{mpg} (which ranges $17$--$73$), so $\text{mpg}^{10}$ is astronomically large
+  and the design matrix is severely ill-conditioned. Their RMSPE values are not reliably
+  reproducible across software, and R may report ``coefficients not defined because of
+  singularities'' (\texttt{NA}). The degrees~1--7 values above are numerically stable and
+  reproducible. Either way, the conclusion is the same: the low/moderate-degree models
+  generalize best, and the degree-6 polynomial minimizes the out-of-sample RMSPE. If one
+  prefers parsimony among the closely-competing low-order models, the simple log--log
+  model \texttt{lmsrp\,\textasciitilde\,lmpg} (RMSPE $0.434$) is a reasonable, far simpler
+  alternative.
+\end{enumerate}
+
+%% ============================================================
+%% APPENDIX
+%% ============================================================
+\section*{Appendix: Running Q5 (Posit Cloud or local VS Code)}
+The R Markdown file \texttt{stats413\_hw4\_code.Rmd} reproduces all of Question 5. Keep
+\texttt{hybrid\_car.csv} and \texttt{train\_hybrid\_car.csv} in the \emph{same folder} as
+the \texttt{.Rmd}.
+
+\medskip
+\noindent\textbf{Posit Cloud}
+\begin{enumerate}[noitemsep]
+  \item \href{https://posit.cloud}{posit.cloud} $\to$ \emph{New Project} $\to$
+  \emph{New RStudio Project} (or open your Stats 413 project).
+  \item \emph{Files} pane $\to$ \emph{Upload} $\to$ add \texttt{stats413\_hw4\_code.Rmd},
+  \texttt{hybrid\_car.csv}, and \texttt{train\_hybrid\_car.csv}.
+  \item Open the \texttt{.Rmd} $\to$ \textbf{Knit} $\to$ \emph{Knit to PDF} (if it errors
+  once, run \verb|tinytex::install_tinytex()|). Use the green
+  \textcolor{gray}{$\blacktriangleright$} arrows to run chunks one at a time.
+\end{enumerate}
+
+\noindent\textbf{Local VS Code}
+\begin{enumerate}[noitemsep]
+  \item Install R and the ``R'' extension (REditorSupport). In an R console run, once:
+  \verb|install.packages("rmarkdown")| then \verb|tinytex::install_tinytex()|.
+  \item Open the \texttt{.Rmd}; click \emph{Run Chunk} above each chunk (or
+  \texttt{Cmd+Option+Enter}) to run chunk-by-chunk; click \emph{Knit}/\emph{Preview} for
+  the PDF.
+  \item Make sure the working directory is this folder (open it as the VS Code workspace,
+  or \verb|setwd()|) so \verb|read.csv("hybrid_car.csv")| finds the files.
+\end{enumerate}
+
+\end{document}

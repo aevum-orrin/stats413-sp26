@@ -1,0 +1,828 @@
+---
+title: 'Stats 413: Lab 3'
+author: "Tianlang Chen"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_collapsed: true
+    theme: lumen
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Learning Objectives
+
+### Statistical Learning Objectives
+1. Visualize data by groups
+1. Get practice working with categorical predictors
+1. Learn how to include interactions 
+1. Examine models where transformations may be appropriate
+
+### R Learning Objectives
+1. Learn how to work with factors 
+1. Plot by groups using colors and shapes
+1. Add a categorical predictor to the model
+1. Compare estimated means
+1. Add an interaction term to the model
+1. Add a quadratic term to the model
+1. Create histograms
+1. Add a log transformation to the model
+
+### Functions Covered
+1. `as.factor()`
+1. `levels()`
+1. `relevel()`
+1. `ggplot()`
+1. `emmeans()`
+1. `pairs()`
+1. `*`
+1. `I()`
+1. `hist()`
+1. `log()`
+
+### Packages Used
+1. `emmeans`
+
+
+***
+
+
+## Lab Tutorial
+
+### Load (and Install) Packages
+
+For this lab, we will be using a few external packages. While you should already have the `ggplot2` package installed, you probably don't have the `emmeans` package installed yet. 
+
+**In your Console** (below this R Markdown document), run the following code:
+
+> install.packages("emmeans")
+
+After the package has finished installing, run the following code chunk:
+
+```{r load_packages, warning = FALSE, message = FALSE}
+library(emmeans)
+library(ggplot2)
+```
+
+Please let us know if you get any errors during the installation process. 
+
+
+
+### Factors in R
+
+Categorical variables are called "factor" variables in R. Categorical variables are made up of categories (or groups). In R, factor variables are made up of "levels".
+
+We need to let R know that certain variables should be treated as categorical variables (rather than quantitative variables or strings). Let's load the `penguins` data set once again.
+
+```{r read_penguins}
+penguins <- read.csv("penguins.csv")
+```
+
+Using the `str()` function (short for structure and pronounced "stir"), let's see what variable types R gives our data by default.
+
+```{r str_penguins}
+str(penguins)
+```
+
+The variables `species`, `island`, and `sex` are of type "chr" (or character). The remaining variables are of type "num" (or numeric) and "int" (or integer).
+
+We can use the `as.factor()` function to convert `species`, `island`, and `sex` to factor variables by overwriting the existing variables. 
+
+```{r factor_penguins}
+penguins$species <- as.factor(penguins$species)
+penguins$island <- as.factor(penguins$island)
+penguins$sex <- as.factor(penguins$sex)
+```
+
+What do the variable types look like now?
+
+```{r str_penguins2}
+str(penguins)
+```
+
+Now, `species`, `island`, and `sex` are "factors" made up of different "levels" (or groups). The first level listed is the *reference category*. If you are interested in the specific levels (or groups) of a factor variable, use the `levels()` function.
+
+```{r levels_penguin}
+levels(penguins$species)
+levels(penguins$island)
+levels(penguins$sex)
+```
+
+The default ordering is alphabetical. If we wish to change the first level of a factor variable (to give the factor variable a new reference category), we can use the `relevel()` function. To make "Chinstrap" the reference category for the `species` variable, we use the following code:
+
+```{r relevel_penguins}
+penguins$species <- relevel(penguins$species, "Chinstrap")
+```
+
+Now when we output the levels of `species`, Chinstrap appears first!
+
+```{r relevel_check}
+levels(penguins$species)
+```
+
+**Demo #1**: Use the `relevel()` function to make "Dream" the reference category for `island`. Check that you did it correctly by running the `demo1_check` code chunk.
+
+```{r demo1}
+penguins$island <- relevel(penguins$island, "Dream")
+```
+
+```{r demo1_check}
+levels(penguins$island)
+```
+
+That's all you need to know about factors. Just remember that "factor variable" = "categorical variable" and "level" = "group".
+
+
+
+### Strings as Factors
+
+We can also use the `stringsAsFactors` argument in the `read.csv()` function to automatically read strings as factor variables. 
+
+```{r stringsAsFactors_example}
+penguins <- read.csv("penguins.csv", stringsAsFactors = TRUE)
+```
+
+```{r str_penguins3}
+str(penguins)
+```
+
+Note: while this is a helpful feature, it doesn't always work! Sometimes R can incorrectly read in a data type (or accidentally coerce it to be an unintended variable type) - so be careful and always check the data types using the `str()` function. 
+
+
+
+### Plotting by Group
+
+The ability to create helpful visualizations is one of the most important skills a data analyst can possess. In this section, we will explore a few techniques to help improve your plots. 
+
+Let's start by creating a scatterplot of bill length vs bill depth.
+
+```{r scatterplot}
+ggplot(data = penguins, aes(x = bill_depth_mm, y = bill_length_mm)) +
+  
+  geom_point() +
+  
+  labs(title = "Scatterplot of Bill Length vs Bill Depth",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Bill Depth (in mm)",
+       y = "Bill Length (in mm)") +
+  
+  theme_bw()
+```
+
+It appears that there are clusters of points - perhaps this is caused by the different penguin species. 
+
+We can use the `color` and `shape` arguments to plot by group. To organize the code a little better, I have put each `aes()` argument on its own line. 
+
+```{r scatterplot_with_color}
+ggplot(data = penguins, aes(x = bill_depth_mm, 
+                            y = bill_length_mm, 
+                            color = species, 
+                            shape = species)) +
+  
+  geom_point() +
+  
+  labs(title = "Scatterplot of Bill Length vs Bill Depth by Species",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Bill Depth (in mm)",
+       y = "Bill Length (in mm)") +
+  
+  theme_bw()
+```
+
+We find that there are some clear differences between the species! Good thing we learned this new skill (wink, wink). 
+
+The above plot uses the default colors from R. If we want to choose our own, we can add `scale_color_manual()` and `scale_shape_manual()` to our code.
+
+```{r scatterplot_with_manual_colors}
+ggplot(data = penguins, aes(x = bill_depth_mm, 
+                            y = bill_length_mm, 
+                            color = species, 
+                            shape = species)) +
+  
+  geom_point() +
+  
+  labs(title = "Scatterplot of Bill Length vs Bill Depth by Species",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Bill Depth (in mm)",
+       y = "Bill Length (in mm)") +
+  
+  theme_bw() +
+  
+  scale_color_manual(values = c("darkblue", "orange", "grey40")) +
+  scale_shape_manual(values = c(15, 16, 17))
+```
+
+What colors are available in R? [Colors](chrome-extension://efaidnbmnnnibpcajpcglclefindmkaj/http://www.stat.columbia.edu/~tzheng/files/Rcolor.pdf)
+
+What shapes are available in R? [Shapes](http://www.sthda.com/english/wiki/r-plot-pch-symbols-the-different-point-shapes-available-in-r)
+
+
+**Demo #2**: Create a scatterplot of body mass versus flipper length *by sex*. Use different colors and shapes to denote male and female penguins. Feel free to use the default colors and shapes or choose your own!
+
+```{r demo2}
+ggplot(data = penguins, aes(x = flipper_length_mm,
+                            y = body_mass_g,
+                            color = sex,
+                            shape = sex)) +
+
+  geom_point() +
+
+  labs(title = "Scatterplot of Body Mass vs Flipper Length by Sex",
+       subtitle = "by Tianlang Chen",
+       x = "Flipper Length (in mm)",
+       y = "Body Mass (in grams)") +
+
+  theme_bw()
+```
+
+
+
+### Categorical Predictors
+
+Categorical predictors get included in a regression model the same way a quantitative variable does (assuming you have properly converted the intended categorical variable to a factor).
+
+Let's create a linear regression model that predicts body mass using species. 
+
+```{r categorical_predictor}
+lm_species <- lm(body_mass_g ~ species, data = penguins)
+
+summary(lm_species)
+```
+
+This output tests for differences between the body mass of Chinstrap and Adelie penguins as well as Gentoo and Adelie penguins - because Adelie is the reference category. But what about comparing the body mass of Chinstrap and Gentoo penguins?
+
+We could change the reference category using the `relevel()` function...or we could use the `emmeans()` function.
+
+The `emmeans()` function calculates the estimated means for the levels of a factor variable. It takes the stored regression model and the argument `specs`, which specifies the grouping variable (or in this example `specs = "species"`). Note: the argument `specs` is short for "specifications" - it is purely coincidental that it looks like "species".
+
+```{r estimating_means}
+emmeans(lm_species, specs = "species")
+```
+
+If the above code chunk returned an error, head back to the beginning of the lab tutorial and follow the instructions to install the `emmeans` package.
+
+For each of the species, we get the estimated mean body mass (along with additional information that includes the standard error and a 95% confidence interval). 
+
+If we nest the above code within the `pairs()` function, R will run hypothesis tests that test for differences between each pair of means. We need to include the `adjust = "none"` argument with the `pairs()` function.  
+
+```{r emmeans_example}
+pairs(emmeans(lm_species, specs = "species"), adjust = "none")
+```
+
+We find our "new" comparison at the bottom of the output - testing if there is a difference in the average body mass of Chinstrap and Gentoo penguins. 
+
+
+
+### Categorical + Quantitative
+
+We can include both categorical and a quantitative variables into a linear regression model. Once again, assuming the categorical variable(s) has been correctly converted to a factor variable, not much changes when creating the model. 
+
+```{r categorical_and_quantitative_predictors}
+lm_length <- lm(bill_length_mm ~ species + bill_depth_mm, data = penguins)
+
+summary(lm_length)
+```
+
+Think about what each of the estimates represent in the above model. (You do not need to write anything here.)
+
+
+
+### Interactions
+
+To include an interaction term, we use the `*` operator instead of the `+` operator when creating our regression model.
+
+```{r interactionTerm}
+lm_interaction <- lm(bill_length_mm ~ species * bill_depth_mm, data = penguins)
+
+summary(lm_interaction)
+```
+
+We can visualize the estimated model of each species using the following code. 
+
+```{r scatterplot_with_interaction}
+ggplot(data = penguins, aes(x = bill_depth_mm, 
+                            y = bill_length_mm, 
+                            color = species, 
+                            shape = species)) +
+  
+  geom_point() +
+  
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  
+  labs(title = "Scatterplot of Bill Length vs Bill Depth by Species",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Bill Depth (in mm)",
+       y = "Bill Length (in mm)") +
+  
+  theme_bw()
+```
+
+We see that this model (with an interaction) allows each of the groups to have its own slope (and intercept).  
+
+
+
+### Quadratic Fit
+
+When the relationship between the response and a predictor is non-linear, we can attempt a quadratic fit to improve the model.
+
+For an example, we will use the `diamonds` data set to examine the relationship between diamond weight (in carats) and price (in dollars).  
+
+```{r read_diamonds}
+diamonds <- read.csv("diamonds.csv")
+```
+
+We should always visualize the relationship first! 
+
+```{r plot_diamonds}
+ggplot(data = diamonds, aes(x = Carat, y = Price)) + 
+  
+  geom_point() + 
+  
+  labs(title = "Scatterplot of Price vs Carat",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Weight (in carats)",
+       y = "Price (in dollars)") + 
+  
+  theme_bw()
+```
+
+There is an apparent curve in the overall pattern. In this situation, we should explore adding a quadratic term. To do this, we must utilize the `I()` function when creating our linear model.
+
+```{r quadratic_fit_example}
+lm_diamonds <- lm(Price ~ Carat + I(Carat^2), data = diamonds)
+
+summary(lm_diamonds)
+```
+
+Notice that we have to put the quadratic term `Carat^2` inside of the `I()` function. This is the "inhibit" function. It forces the calculation and ensures that the value appears as a new column (or new predictor) in the design matrix. 
+
+Your turn! Use the `stopping` data set to examine the relationship between vehicle speeds (in mph) and stopping distance (in feet). 
+
+```{r read_stopping}
+stopping <- read.csv("stopping.csv")
+```
+
+The code chunk below plots the relationship between `distance` (the response) and `speed` (the predictor) to visualize the effect of vehicle speed on stopping distance.
+
+```{r stopping_scatterplot}
+ggplot(data = stopping, aes(x = speed, y = distance)) + 
+  
+  geom_point() + 
+  
+  labs(title = "Scatterplot of Speed vs Stopping Distance",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Speed (in mph)",
+       y = "Stopping Distance (in feet)") + 
+  
+  theme_bw()
+```
+
+We find that the relationship is non-linear. Perhaps a quadratic fit may be more appropriate?
+
+**Demo #3:** Create and store a linear regression model called `lm_stopping` that predicts `distance` using a quadratic fit for `speed`. Pass the stored regression model through the `summary()` function. 
+
+```{r demo3}
+lm_stopping <- lm(distance ~ speed + I(speed^2), data = stopping)
+
+summary(lm_stopping)
+```
+
+Our low p-value provides evidence in favor of a quadratic fit! **Note:** the intercept term and linear term (speed) do not have low p-values. We still keep these terms in the model - they are important mathematically.   
+
+
+#### Visualizing Quadratic Fits 
+
+To plot the estimated regression model with a quadratic fit, we use a different `formula` in the `geom_smooth()` portion of our code! 
+
+```{r quadratic_plot_example}
+ggplot(data = diamonds, aes(x = Carat, y = Price)) + 
+  
+  geom_point() + 
+  
+  geom_smooth(method = "lm", formula = y ~ x + I(x^2), se = FALSE) +
+  
+  labs(title = "Scatterplot of Price vs Carat",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Weight (in carats)",
+       y = "Price (in dollars)")
+```
+
+We could do the same with our `stopping` analysis.
+
+
+
+### Log Transformations
+
+Another useful model adjustment is the log transformation. For this example, let's look at a data set on government salaries. 
+
+```{r read_salarygov}
+salarygov <- read.csv("salarygov.csv")
+```
+
+```{r preview_salarygov}
+head(salarygov)
+```
+
+Suppose we wanted to explain the maximum (monthly) salary of a job (`MaxSalary`) based on the job's difficulty (`Score`).
+
+What do the individual histograms look like for the two variables of interest in the `salarygov` data set?
+
+```{r histogram_of_score}
+ggplot(data = salarygov, aes(x = Score)) + 
+  
+  geom_histogram(bins = 20, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of Job Difficulty Scores",
+       x = "Score (in points)",
+       y = "Frequency")
+```
+
+```{r histogram_of_MaxSalary}
+ggplot(data = salarygov, aes(x = MaxSalary)) + 
+  
+  geom_histogram(bins = 20, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of Max Salary",
+       x = "Max Salary (in dollars)",
+       y = "Frequency")
+```
+
+The histogram for `Score` has a slight skew, but nothing too severe. The skew for `MaxSalary`, however, is more apparent. 
+
+Let's see if a log transformation would "help" this skew.
+
+```{r histogram_of_log_of_MaxSalary}
+ggplot(data = salarygov, aes(x = log(MaxSalary))) + 
+  
+  geom_histogram(bins = 20, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of log(Max Salary)",
+       x = "log(Max Salary)",
+       y = "Frequency")
+```
+
+That looks better! So it might be in our best interest to include a log transformation for this variable in our linear regression model.
+
+To include a log transformation, we use the `log()` function. 
+
+```{r log_model_example}
+lm_salary <- lm(log(MaxSalary) ~ Score, data = salarygov)
+
+summary(lm_salary)
+```
+
+We must be *very careful* when interpreting these results as the units for the response variable have now changed. See your lecture notes for help!
+
+Let's get some practice using a different data set, `mammals`. This data set contains the average body weight (in kg) and average brain weight (in g) for 62 species of mammals.
+
+```{r read_weights}
+weights <- read.csv("mammals.csv", row.names = 1)
+```
+
+A scatterplot of the data can be found below.
+
+```{r scatterplot_weights}
+ggplot(data = weights, aes(x = body, y = brain)) + 
+  
+  geom_point() + 
+  
+  labs(title = "Scatterplot of Brain Weight vs Body Weight",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "Body Weight (in kg)",
+       y = "Brain Weight (in g)")
+```
+
+This scatterplot looks different than anything we have seen before. There are a couple of mammals that weigh a lot more than the rest of the observations. **You don't need to know the following code**, but we can identify the rather large body weights (just to see which mammals they belong to).  
+
+```{r identify_mammals}
+weights[which(weights$body > 500), ]
+```
+
+These values are **not** errors (they simply belong to large mammals) *so we shouldn't remove them from the data set*. Can we model them in a different way? We can use a log transformation to pull those large values closer to the rest of the data.
+
+Let's take a look at the histogram of each variable. The code is provided below.
+
+```{r histogram_of_brain_weight}
+ggplot(data = weights, aes(x = brain)) + 
+  
+  geom_histogram(bins = 8, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of Brain Weights",
+       x = "Brain Weights (in g)",
+       y = "Frequency")
+```
+
+```{r histogram_of_body_weight}
+ggplot(data = weights, aes(x = body)) + 
+  
+  geom_histogram(bins = 8, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of Body Weights",
+       x = "Body Weights (in kg)",
+       y = "Frequency")
+```
+
+For both variables, most of the data is contained in the leftmost bins with a few observations falling very far to the right. This is where a log transformation can really shine! What happens when we take the log transformation of the variable `brain`?
+
+```{r histogram_of_log_of_brain_weight}
+ggplot(data = weights, aes(x = log(brain))) + 
+  
+  geom_histogram(bins = 10, color = "black", fill = "grey80") + 
+  
+  labs(title = "Histogram of log(Brain Weights)",
+       x = "log(Brain Weights)",
+       y = "Frequency")
+```
+
+That looks much, much better! What about the log transformation of the variable `body`?
+
+**Demo #4**: Create the histogram for the log transformed variable `body`.
+
+```{r demo4}
+ggplot(data = weights, aes(x = log(body))) +
+
+  geom_histogram(bins = 10, color = "black", fill = "grey80") +
+
+  labs(title = "Histogram of log(Body Weights)",
+       x = "log(Body Weights)",
+       y = "Frequency")
+```
+
+That looks *much* better too! Let's take a look at the scatterplot of the transformed data.
+
+```{r scatterplot_with_log_transformation}
+ggplot(data = weights, aes(x = log(body), y = log(brain))) + 
+  
+  geom_point() + 
+  
+  labs(title = "Scatterplot of log(Brain Weight) vs log(Body Weight)",
+       subtitle = "by Stats 413 Instructional Team",
+       x = "log(Body Weight)",
+       y = "log(Brain Weight)")
+```
+
+Compare this to the scatterplot from the beginning of the analysis. We now have a very strong linear relationship between the two *transformed* variables. 
+
+**Demo #5**: Create and store a linear regression model called `lm_weights` that predicts brain weight (`brain`) using body weight (`body`). Include log transformations for both variables. Pass the stored model through the `summary()` function to see the estimated coefficients and model output. 
+
+```{r demo5}
+lm_weights <- lm(log(brain) ~ log(body), data = weights)
+
+summary(lm_weights)
+```
+
+Think about how you would interpret $\hat{\beta_1}$ for this model. (You do not need to write anything here.)
+
+
+***
+
+
+## Lab Assignment
+
+Complete the following exercises. Some of the questions will require you to write code, some of them will require you to write code and report an answer, and some of them will require you to simply report an answer. If you run into any issues or errors, please pop into office hours or post to Piazza for help. Be sure to include screenshots of your errors so we can help diagnose the problem.
+
+For the first seven lab questions, you will be using the `fish` data set. This data set includes biological measurements for three different species of fish.
+
+- `species`: species of the fish
+- `weight`: weight of the fish (in grams)
+- `length`: length of the fish (in cm)
+- `height`: height of the fish (in cm)
+- `width`: width of the fish (in cm)
+
+Read in the data set using the code chunk below.
+
+```{r read_fish}
+fish <- read.csv("three_fish.csv", stringsAsFactors = TRUE)
+```
+
+
+> **1.** Using `ggplot()`, create a scatterplot of height (response) versus length (predictor). Use colors and shapes to visualize this relationship *by species*. Be sure to provide an appropriate title and proper labels for each axis. Based on your plot, should an interaction term be included between length and species? Briefly explain your answer.
+
+```{r exercise_1}
+ggplot(data = fish, aes(x = length,
+                        y = height,
+                        color = species,
+                        shape = species)) +
+
+  geom_point() +
+
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+
+  labs(title = "Scatterplot of Height vs Length by Species",
+       subtitle = "by Tianlang Chen",
+       x = "Length (in cm)",
+       y = "Height (in cm)") +
+
+  theme_bw()
+```
+
+**Answer:** Yes, an interaction term should be included between length and species. The scatterplot shows that the three species appear to have different slopes for the relationship between height and length. For example, Bream has a steeper slope compared to Perch and Pike, suggesting that the effect of length on height depends on the species.
+
+
+
+> **2.** Create and store a linear regression model called `lm_height` that predicts the height of a fish using length and species as the predictors. Include an interaction term between the two predictors. Pass your stored regression model through the `summary()` function. What are the estimated slopes for the three species of fish?
+
+```{r exercise_2}
+lm_height <- lm(height ~ species * length, data = fish)
+
+summary(lm_height)
+```
+
+**Estimated slope of Bream:** 0.45027
+
+**Estimated slope of Perch:** 0.45027 + (-0.15250) = 0.29777
+
+**Estimated slope of Pike:** 0.45027 + (-0.29427) = 0.15600
+
+
+
+Run the code chunk below to subset the data to include only Perch.
+
+```{r subsetFish}
+perch <- subset(fish, species == "Perch")
+```
+
+
+
+> **3.** After running the code chunk above, use `ggplot()` to create a scatterplot of weight (response) versus length (predictor). Be sure to provide an appropriate title and proper labels for each axis. Based on your plot, does a linear relationship seem appropriate? Briefly explain your answer.
+
+```{r exercise_3}
+ggplot(data = perch, aes(x = length, y = weight)) +
+
+  geom_point() +
+
+  labs(title = "Scatterplot of Weight vs Length for Perch",
+       subtitle = "by Tianlang Chen",
+       x = "Length (in cm)",
+       y = "Weight (in grams)") +
+
+  theme_bw()
+```
+
+**Answer:** No, a linear relationship does not seem appropriate. The scatterplot shows a curved pattern, with weight increasing at an accelerating rate as length increases. This suggests that a quadratic fit may be more appropriate than a simple linear model.
+
+
+
+> **4.** Create and store a linear regression model called `lm_weight` that predicts the weight of a fish using length as the only predictor. Include a quadratic fit for length. Pass your stored regression model through the `summary()` function. Using a 5% significance level, is there evidence in favor of using a quadratic fit? Report the test statistic and corresponding p-value that would be used to help answer this question. 
+
+```{r exercise_4}
+lm_weight <- lm(weight ~ length + I(length^2), data = perch)
+
+summary(lm_weight)
+```
+
+**Answer:** Yes, using a 5% significance level, there is strong evidence in favor of using a quadratic fit. The p-value for the quadratic term I(length^2) is 1.72e-14, which is far below 0.05.
+
+**Test Statistic:** 10.458
+
+**p-value:** 1.72e-14
+
+
+
+For the remaining exercises, you will use the `united_nations` data set. This data set includes national health and welfare statistics for 193 countries (mostly UN members). Variables include:
+
+- `region`: region of the world (there are seven regions)
+- `group`: splits countries into three groups (`oecd`, `africa`, and `other`)
+- `fertility`: fertility rate (in number of children per woman)
+- `ppgdp`: per capita gross domestic product (in US dollars)
+- `lifeExpF`: average female life expectancy (in years)
+- `pctUrban`: percent of country that is considered "urban"
+- `infantMortality`: number of infant deaths per 1000 live births
+
+The variable `group` contains three categories: `oecd` (country is a member of the OECD*), `africa` (country is on the African continent), and `other` (all other countries, non-OECD and non-African). 
+
+*Note: OECD stands for Organization for Economic Co-operation and Development
+
+The goal of our analysis below is to determine how per capita gross domestic product impacts a country's female life expectancy. Specifically, we will analyze this relationship for the countries in the "other" group (all non-OECD and non-African countries). Run the code chunk below to read in the filtered data set. 
+
+```{r read_other}
+other <- read.csv("un_other.csv", row.names = 1, stringsAsFactors = TRUE)
+```
+
+
+> **5.** Using the `other` data set, create a scatterplot of female life expectancy (the response) versus per capita gross domestic product (the predictor). Then, create a histogram for per capita gross domestic product. Describe the shape of the distribution.
+
+```{r exercise_5_scatterplot}
+ggplot(data = other, aes(x = ppgdp, y = lifeExpF)) +
+
+  geom_point() +
+
+  labs(title = "Scatterplot of Female Life Expectancy vs Per Capita GDP",
+       subtitle = "by Tianlang Chen",
+       x = "Per Capita GDP (in US dollars)",
+       y = "Female Life Expectancy (in years)") +
+
+  theme_bw()
+```
+
+```{r exercise_5_histogram}
+ggplot(data = other, aes(x = ppgdp)) +
+
+  geom_histogram(bins = 20, color = "black", fill = "grey80") +
+
+  labs(title = "Histogram of Per Capita GDP",
+       x = "Per Capita GDP (in US dollars)",
+       y = "Frequency")
+```
+
+**Answer:** The distribution of per capita gross domestic product is strongly right-skewed, with the majority of countries having relatively low GDP values and a few countries with very high GDP values stretching the right tail.
+
+
+
+> **6.** First, create a histogram for per capita gross domestic product *with* a log transformation. Then, create a scatterplot of female life expectancy versus per capita gross domestic product, but include a log transformation for per capita gross domestic product. 
+
+```{r exercise_6_histogram_with_log}
+ggplot(data = other, aes(x = log(ppgdp))) +
+
+  geom_histogram(bins = 20, color = "black", fill = "grey80") +
+
+  labs(title = "Histogram of log(Per Capita GDP)",
+       x = "log(Per Capita GDP)",
+       y = "Frequency")
+```
+
+```{r exercise_6_scatterplot_with_log}
+ggplot(data = other, aes(x = log(ppgdp), y = lifeExpF)) +
+
+  geom_point() +
+
+  labs(title = "Scatterplot of Female Life Expectancy vs log(Per Capita GDP)",
+       subtitle = "by Tianlang Chen",
+       x = "log(Per Capita GDP)",
+       y = "Female Life Expectancy (in years)") +
+
+  theme_bw()
+```
+
+
+
+> **7.**  Create and store a linear regression model that predicts female life expectancy using per capita gross domestic product. Include a log transformation for `ppgdp`. Pass your model through the `summary()` function. Based on the output, calculate the value that correctly completes the following statement: "For a 10% increase in per capita gross domestic product, we would estimate an average increase of ___ years in female life expectancy." Note: you may need the lecture notes!
+
+```{r exercise_7}
+lm_life <- lm(lifeExpF ~ log(ppgdp), data = other)
+
+summary(lm_life)
+
+coef(lm_life)["log(ppgdp)"] * log(1.10)
+```
+
+**Answer:** For a 10% increase in per capita gross domestic product, we would estimate an average increase of approximately 0.2783 years in female life expectancy. This is calculated as $\hat{\beta}_1 \times \log(1.10) = 2.9197 \times \log(1.10) \approx 0.2783$.
+
+
+
+> **8.** Create the residuals versus fitted values plot for the model you created in the previous exercise. Describe what you see in the plot. Based on your description, are the assumptions of linearity and constant variance reasonably met? Note: you may need to circle back to Lab 2 for this code.
+
+```{r exercise_8}
+plot(lm_life, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+**Answer:** The residuals versus fitted values plot shows a roughly random scatter of points around the zero line. There is no strong curved pattern suggesting non-linearity, and the spread of residuals appears relatively constant across the range of fitted values. Therefore, the assumptions of linearity and constant variance appear to be reasonably met.
+
+
+
+Note: when a log transformation is appropriate, you should always re-visualize the relationships that you may have examined earlier in the analysis. For example, you may have created a scatterplot matrix using the following code:
+
+```{r scatterplot_matrix}
+plot(~ lifeExpF + fertility + ppgdp + pctUrban, data = other)
+```
+
+After deciding that `ppgdp` needs a log transformation, we should recreate the plot with the transformation included.
+
+```{r scatterplot_matrix_with_log}
+plot(~ lifeExpF + fertility + log(ppgdp) + pctUrban, data = other)
+```
+
+This is especially true when a log transformation is appropriate for the *response*. 
+
+
+
+
+
+
+## Challenge
+
+This challenge is not for credit, but if you're looking to gain more practice in R...you have come to the right place. The "emmeans" package includes a function called `emtrends()` that is very similar to `emmeans()`. Instead of comparing the intercepts (or estimated means) it compares the slopes of different groups. It uses the same arguments as `emmeans()` (the stored regression model and the `specs` argument), but includes a third argument `var`. With this argument, you specify the quantitative predictor in the regression model.
+
+Use the `pairs()` function and the `emtrends()` function to test for a difference in slopes for the model you created in Exercise 2. Note: you still need to include the `adjust = "none"` argument in the `pairs()` function.
+
+```{r challenge, error = T}
+pairs(emtrends(lm_height, specs = "species", var = "length"), adjust = "none")
+```
+
+
+***
+
+
+## Wrap-Up and Submission
+
+1. Change the `author` field at the top of this document to your name. 
+2. Click **Knit** one last time. 
+3. Find your knitted `stats413_lab03_report.pdf` file and upload it to Gradescope 
+4. Give yourself a pat on the back - you are well on your way to learning R! 
+
+
+

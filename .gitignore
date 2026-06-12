@@ -1,5 +1,28 @@
+# ---- R ----
 .Rhistory
 .RData
 .Rproj.user/
-.DS_Store
 *.Rproj.user
+.positai
+
+# ---- macOS junk ----
+.DS_Store
+Icon?
+
+# ---- Large course slide decks (do NOT push; ~2-9 MB each) ----
+2_slides/*.pdf
+3_lab/2_lab_slides/
+*.pptx
+
+# ---- Instructor solutions & exam materials (keep off the public repo) ----
+1_assmt/SP26 HW 01 Solutions.pdf
+1_assmt/SP26 HW 02 Solutions.pdf
+4_exams/
+
+# ---- Archives & generated artifacts ----
+*.zip
+*.html
+*.knit.md
+*_files/
+*.aux
+*.log

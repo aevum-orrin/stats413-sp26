@@ -1,0 +1,47 @@
+=== VERIFICATION SCRIPT FOR HW2 ===
+
+--- Q1.10: Aaron Ekblad fitted value ---
+Fitted G = 7.27 
+
+--- Q1.8: Slopes for each position ---
+C: 0.55 
+D: 0.08 
+LW: 0.4 
+RW: 0.27 
+
+--- Q1.9: Null hypothesis check ---
+C at GP=60: b0 + b1*Age + 0.55*60
+D at GP=80: (b0+26.09) + b1*Age + (0.55-0.47)*80
+Setting equal (b1*Age cancels):
+  0.55*60 = 26.09 + (0.55-0.47)*80
+  33 = 26.09 + 6.4 = 32.49 
+  Difference: 0.51 (not zero, but we test H0)
+  H0: beta3 + 20*beta2 + 80*beta6 = 0
+  Check: 26.09 + 20*0.55 + 80*(-0.47) = -0.51 
+
+--- Q3.1: Analysis I ---
+(Intercept)   Education 
+    25.2100     -0.5172 
+R^2 = 0.0522 
+
+--- Q3.2: One-sided test ---
+t = -3.268 
+p = 0.0006046154 
+90% CI:
+              5 %    95 %
+Education -0.7279 -0.3066
+
+--- Q3.3: Analysis II ---
+            (Intercept)               Education           MillenialTRUE 
+                21.1297                  0.3990                 -8.1530 
+Education:MillenialTRUE 
+                -0.0859 
+Non-Millennial: Income = 21.1297 + 0.399 * Education
+Millennial: Income = 12.9768 + 0.3131 * Education
+
+--- Q3.4: 90% CI for interaction ---
+                           5 %   95 %
+Education:MillenialTRUE -0.412 0.2401
+Contains 0? TRUE 
+
+=== ALL CHECKS COMPLETE ===
